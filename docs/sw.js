@@ -1,5 +1,5 @@
 const PREFIX = "cdxdlg-";
-const CACHE = PREFIX + "abc9bb87df00";
+const CACHE = PREFIX + "8c923e084a71";
 const FILES = ["./", "./index.html"];
 self.addEventListener("install", (e) => {
   e.waitUntil(caches.open(CACHE).then((c) => c.addAll(FILES)).then(() => self.skipWaiting()));

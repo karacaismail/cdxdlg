@@ -203,7 +203,7 @@ function answerGroup(
   const group = node("div", "answers rating-answers");
   group.setAttribute("role", "group");
   group.setAttribute("aria-label", "Bu ifade size uyuyor mu?");
-  for (const value of [YES, NO, "unsure", "skip"] as const) {
+  for (const value of [YES, NO] as const) {
     const control = button(
       responseLabel(value),
       value === "unsure" || value === "skip"
@@ -357,7 +357,6 @@ function question(state: DiscoverySnapshot): HTMLElement {
     for (const [value, label] of [
       ["yes", "Evet"],
       ["no", "Hayır"],
-      ["unsure", "Emin değilim"],
     ] as const)
       group.append(
         button(label, "answer", () =>
@@ -812,7 +811,6 @@ function topicDetails(
     for (const [value, label] of [
       ["yes", "Evet"],
       ["no", "Hayır"],
-      ["unsure", "Emin değilim"],
     ] as const) {
       const control = button(label, "answer", () =>
         apply({ type: "joint", roleId: role.id, value }, "result-title"),

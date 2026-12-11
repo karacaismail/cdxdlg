@@ -427,7 +427,7 @@ h3 {
     transform: translateX(1.5rem);
   }
 }
-.slide .answers:not(.rating-answers) {
+.slide .answers:not(.rating-answers):not(.joint-answers) {
   grid-template-columns: 1fr;
 }
 .slide-nav {
