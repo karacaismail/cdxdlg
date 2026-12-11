@@ -126,28 +126,16 @@ function letters(e: HTMLElement): HTMLElement[] {
   return chars;
 }
 
-/** Yeni kartı desteden dağıtır. Kart değil sarmalayıcı oynar, sürükleme bozulmaz. */
+/**
+ * Yeni kart gelir. Yalnız soru yazısı kayar.
+ * Kart ve düğmeler yerinde durur. Böylece fare ve parmak düğmeyi kaybetmez.
+ */
 function deal(from: "left" | "below"): void {
   const left = from === "left";
-  tween(".deck", {
-    x: [left ? -innerWidth * 0.6 : 0, 0],
-    y: [left ? 0 : 40, 0],
-    rotate: [left ? -10 : -4, 0],
-    scale: [0.88, 1],
-    opacity: [0, 1],
-    duration: ms(2.6),
-  });
   tween(".deck .slide-text > *", {
-    x: [-14, 0],
+    x: [left ? -40 : 24, 0],
     opacity: [0, 1],
-    delay: stagger(ms(0.4), { start: ms(0.8) }),
-    duration: ms(2),
-  });
-  tween(".deck .answers > *, .deck .choice-row > *", {
-    y: [18, 0],
-    scale: [0.92, 1],
-    opacity: [0, 1],
-    delay: stagger(ms(0.35), { start: ms(1.2) }),
+    delay: stagger(ms(0.4)),
     duration: ms(2),
   });
 }
@@ -201,7 +189,8 @@ function combo(n: number): void {
 }
 
 function shake(): void {
-  tween("main", { x: [0, -10, 9, -7, 5, -3, 0], duration: ms(3) });
+  // Yalnız oyuncu paneli sarsılır. Düğmeler yerinde kalır.
+  tween(".journey-compact", { x: [0, -10, 9, -7, 5, -3, 0], duration: ms(3) });
 }
 
 function levelUp(e: FxEvent): void {

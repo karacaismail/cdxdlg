@@ -655,6 +655,21 @@ h3 {
   max-width: 48rem;
 }
 
+/* Ödül yazısı yer kaplamaz. Panel ve kart her cevapta aynı yükseklikte kalır. */
+.journey-compact {
+  position: relative;
+}
+.journey-compact .hud-flash {
+  position: absolute;
+  top: var(--space-sm);
+  right: var(--panel-padding);
+  margin: 0;
+  padding: 0.125rem 0.625rem;
+  border-radius: 999px;
+  background: var(--quiet);
+  pointer-events: none;
+}
+
 /* Bitiş ekranı: önce 320 px için tek sütun. */
 .finish {
   max-width: 40rem;
