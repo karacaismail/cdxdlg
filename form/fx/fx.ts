@@ -16,8 +16,9 @@ import {
   cubicBezier,
   stagger,
 } from "animejs";
-import confetti from "canvas-confetti";
+import { ICONS } from "../icons.ts";
 import type { FxEvent } from "../view-model.ts";
+import { shower } from "./shower.ts";
 import { fanfare, play, soundToggle } from "./sound.ts";
 
 // Hareket tokenları CSS dosyasından okunur. Eğri ve süre tek yerden gelir.
@@ -39,7 +40,7 @@ const CSS = `
 body{padding-bottom:4.5rem}
 .slide,.hud-flash{animation:none!important}
 .fx-layer{position:fixed;inset:0;pointer-events:none;z-index:50;overflow:hidden}
-.fx-layer canvas{position:absolute;inset:0;width:100%;height:100%}
+.fx-under{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:0}
 .fx-float{position:absolute;left:0;top:0;font-weight:var(--weight-strong);font-size:var(--text-subheading);
  color:var(--accent);text-shadow:var(--shadow-glow);white-space:nowrap}
 .fx-banner{position:absolute;left:0;right:0;top:36%;display:grid;justify-items:center;gap:.25rem;padding:1rem;
@@ -73,18 +74,15 @@ document.head.append(style);
 const layer = document.createElement("div");
 layer.className = "fx-layer";
 layer.setAttribute("aria-hidden", "true");
-const canvas = document.createElement("canvas");
-layer.append(canvas);
 document.body.append(layer, soundToggle());
-// Kendi tuvalimizi kullanırız. İşçi kapalıdır, çünkü sayfa kuralı blob işçisine izin vermez.
-const boom = confetti.create(canvas, { resize: true, useWorker: false });
+// Konfeti kartın arkasındaki tuvale düşer. Kenarlardan içeri gelir.
+const sky = shower(colors, ICONS["heart-fill"], ICONS["star-fill"]);
 
 type Point = { x: number; y: number };
 const center = (sel: string): Point | null => {
   const r = document.querySelector(sel)?.getBoundingClientRect();
   return r ? { x: r.left + r.width / 2, y: r.top + r.height / 2 } : null;
 };
-const origin = (p: Point) => ({ x: p.x / innerWidth, y: p.y / innerHeight });
 const mid = (): Point => ({ x: innerWidth / 2, y: innerHeight / 2 });
 
 /** Animasyon biter, satır içi stiller temizlenir. Sürükleme ve hover bozulmaz. */
@@ -158,16 +156,7 @@ function deal(from: "left" | "below"): void {
 function reward(e: FxEvent): void {
   const from = center(".deck .answers") ?? mid();
   const to = center(".journey-stars") ?? { x: from.x, y: 0 };
-  boom({
-    particleCount: 18,
-    spread: 70,
-    startVelocity: 32,
-    scalar: 0.8,
-    shapes: ["star"],
-    colors,
-    origin: origin(from),
-    ticks: 90,
-  });
+  sky.edges(1);
   const tier = e.streak >= 10 ? 3 : e.streak >= 5 ? 2 : 1;
   const xp = overlay(
     "fx-float",
@@ -207,14 +196,7 @@ function combo(n: number): void {
     })
     .add(c, { scale: 1, rotate: 0, duration: ms(1.2), ease })
     .add(c, { y: -24, opacity: 0, duration: ms(2), ease }, `+=${ms(4)}`);
-  boom({
-    particleCount: 30,
-    angle: 220,
-    spread: 50,
-    origin: origin({ x: innerWidth - 60, y: 90 }),
-    colors,
-    scalar: 0.7,
-  });
+  sky.edges(1.5);
   play("combo");
 }
 
@@ -242,24 +224,8 @@ function levelUp(e: FxEvent): void {
       "-=100",
     )
     .add(o, { opacity: 0, scale: 1.1, duration: ms(2), ease }, `+=${ms(5)}`);
-  const sides = () => {
-    boom({
-      particleCount: 60,
-      angle: 60,
-      spread: 60,
-      origin: { x: 0, y: 0.7 },
-      colors,
-    });
-    boom({
-      particleCount: 60,
-      angle: 120,
-      spread: 60,
-      origin: { x: 1, y: 0.7 },
-      colors,
-    });
-  };
-  sides();
-  setTimeout(sides, ms(2.5));
+  sky.edges(3);
+  setTimeout(() => sky.edges(2), ms(2.5));
   shake();
   setTimeout(
     () =>
@@ -293,33 +259,13 @@ function banner(title: string, sub: string): void {
       { x: "110%", skewX: 14, opacity: 0, duration: ms(2.2), ease },
       `+=${ms(4.5)}`,
     );
-  boom({
-    particleCount: 40,
-    spread: 100,
-    startVelocity: 28,
-    origin: { x: 0.5, y: 0.4 },
-    colors,
-    shapes: ["star", "circle"],
-    scalar: 0.9,
-  });
+  sky.rain(2);
   play("world");
 }
 
 /** Bitiş: taç düşer, sayılar sayar, rozetler döner, havai fişekler patlar. */
 function finale(): void {
-  const end = performance.now() + 3200;
-  const fireworks = () => {
-    boom({
-      particleCount: 70,
-      spread: 360,
-      startVelocity: 30,
-      ticks: 80,
-      colors,
-      origin: { x: Math.random() * 0.8 + 0.1, y: Math.random() * 0.4 + 0.1 },
-    });
-    if (performance.now() < end) setTimeout(fireworks, 380);
-  };
-  fireworks();
+  sky.fireworks(3200);
   createTimeline()
     .add(".finish-trophy", {
       y: [-160, 0],
