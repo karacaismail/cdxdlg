@@ -430,6 +430,32 @@ h3 {
 .slide .answers:not(.rating-answers):not(.joint-answers) {
   grid-template-columns: 1fr;
 }
+/* Sabit soru alanı: kart yüksekliği ve düğme yeri her slaytta aynı kalır. */
+.slide {
+  display: flex;
+  flex-direction: column;
+  min-height: 34rem;
+}
+.slide-text {
+  flex: none;
+  height: 19rem;
+  overflow-y: auto;
+}
+.slide > .answers {
+  margin-top: var(--space-md);
+}
+.slide-nav {
+  margin-top: auto !important;
+  padding-top: var(--space-lg);
+}
+@media (max-width: 40rem) {
+  .slide {
+    min-height: 40rem;
+  }
+  .slide-text {
+    height: 24rem;
+  }
+}
 .slide-nav {
   display: flex;
   justify-content: space-between;

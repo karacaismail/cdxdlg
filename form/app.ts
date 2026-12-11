@@ -1018,6 +1018,15 @@ function render(state: DiscoverySnapshot): void {
       state.next && "itemId" in state.next
         ? String(state.next.itemId)
         : state.status;
+    // Soru metni sabit yükseklikte bir kutuya girer.
+    // Böylece düğmeler her slaytta aynı yerde durur ve fare yerinden oynamaz.
+    const group = slide.querySelector(":scope > .answers");
+    if (group) {
+      const text = node("div", "slide-text");
+      while (slide.firstChild && slide.firstChild !== group)
+        text.append(slide.firstChild);
+      slide.prepend(text);
+    }
     const nav = node("div", "slide-nav");
     if (trail.length) {
       const back = button(" Geri", "slide-back", () => {
