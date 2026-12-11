@@ -151,8 +151,8 @@ cp form.html docs/index.html
 Sonra değişiklikleri commit edin ve `main` dalını gönderin.
 Yeni gönderim Pages yayınını günceller.
 
-## Lisans durumu
+## Lisans
 
-Uygulama lisansı henüz seçilmedi.
-Herkese açık depo, tek başına açık kaynak lisansı sağlamaz.
+Bu depo MIT lisansı ile yayımlanır.
+Lisans metni `LICENSE` dosyasındadır.
 Gömülü Outfit dosyalarının OFL bildirimi `form/assets/outfit-OFL.txt` dosyasındadır.
