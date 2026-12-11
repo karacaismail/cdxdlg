@@ -13,7 +13,56 @@ import {
   MOTIVES,
 } from "../role-model.ts";
 
+import { ICONS, type IconName } from "./icons.ts";
 import { journeyProgress } from "./journey.ts";
+
+/** Süs ikonu. Ekran okuyucu ikonu okumaz. */
+function icon(name: IconName, className = "icon"): SVGSVGElement {
+  const ns = "http://www.w3.org/2000/svg";
+  const svg = document.createElementNS(ns, "svg");
+  svg.setAttribute("viewBox", "0 0 256 256");
+  svg.setAttribute("fill", "currentColor");
+  svg.setAttribute("aria-hidden", "true");
+  svg.setAttribute("focusable", "false");
+  svg.setAttribute("class", className);
+  const path = document.createElementNS(ns, "path");
+  path.setAttribute("d", ICONS[name]);
+  svg.append(path);
+  return svg;
+}
+const roleIcons: Record<string, IconName> = {
+  Dominant: "crown",
+  Submissive: "hands-praying",
+  Top: "hand-pointing",
+  Bottom: "hand-palm",
+  Slave: "lock-key",
+  Obedient: "seal-check",
+  Sadist: "lightning",
+  "Rope Bunny": "rabbit",
+  Degradee: "megaphone",
+  Brat: "smiley-wink",
+  "Brat Tamer": "lasso",
+  "Daddy Dom": "shield-star",
+  Little: "balloon",
+  Switch: "arrows-left-right",
+  Masochist: "fire",
+  Rigger: "link",
+  Degrader: "megaphone",
+  "Master / Owner": "key",
+  Caregiver: "hand-heart",
+};
+/** Form bu cihaza kaydedilince true olur. Kayıt yalnız sayfa dosyasını kapsar. */
+let offlineReady = false;
+function offlineChip(): HTMLElement {
+  const chip = node(
+    "p",
+    "offline-chip",
+    " Form bu cihaza kaydedildi. Form internet olmadan da açılır.",
+  );
+  chip.id = "offline-ready";
+  chip.prepend(icon("cloud-check"));
+  return chip;
+}
 
 const engine = new DiscoveryEngine();
 const root = document.querySelector<HTMLElement>("#app");
@@ -328,9 +377,12 @@ function question(state: DiscoverySnapshot): HTMLElement {
   );
   return section;
 }
-function scrollLabel(text: string): HTMLElement {
+function scrollLabel(text: string, roleId = ""): HTMLElement {
   const scroll = node("div", "primary-scroll");
-  scroll.append(node("h3", "role-name", text));
+  const name = node("h3", "role-name", text);
+  const mark = roleIcons[roleId];
+  if (mark) name.prepend(icon(mark), " ");
+  scroll.append(name);
   scroll.addEventListener("keydown", (event) => {
     if (
       event.target !== scroll ||
@@ -421,7 +473,7 @@ function results(state: DiscoverySnapshot, openKeys: Set<string>): HTMLElement {
     const card = node("article", "role-entry");
     card.dataset.role = id;
     card.append(
-      scrollLabel(id === "Little" ? state.alias : role.label),
+      scrollLabel(id === "Little" ? state.alias : role.label, id),
       node("p", "", role.description),
     );
     if (!role.target)
@@ -755,6 +807,30 @@ function journey(state: DiscoverySnapshot, openKeys: Set<string>): HTMLElement {
     title,
     node("p", "journey-count", `${progress.handled} / ${progress.total} ifade`),
   );
+  const stars = node("p", "journey-stars");
+  stars.setAttribute("aria-hidden", "true");
+  const filled = progress.stars % 10 || (progress.stars ? 10 : 0);
+  for (let i = 0; i < 10; i++)
+    stars.append(
+      icon(
+        i < filled ? "star-fill" : "star",
+        i < filled ? "icon" : "icon journey-star-empty",
+      ),
+    );
+  const level = node(
+    "p",
+    "journey-level",
+    `Seviye ${progress.level.n}: ${progress.level.name}. ${progress.stars} yıldızınız var.`,
+  );
+  level.id = "journey-level";
+  const next = node(
+    "p",
+    "caption",
+    progress.next
+      ? `“${progress.next.label}” rozetine ${progress.next.remaining} adım kaldı.`
+      : "Bütün rozetleri kazandınız.",
+  );
+  next.id = "journey-next";
   const meter = node("div", "journey-track");
   meter.id = "journey-meter";
   meter.setAttribute("role", "progressbar");
@@ -806,8 +882,10 @@ function journey(state: DiscoverySnapshot, openKeys: Set<string>): HTMLElement {
     const item = node("li", "journey-badge");
     item.dataset.milestone = milestone.id;
     item.dataset.earned = String(milestone.earned);
-    const seal = node("span", "journey-seal", String(index + 1));
+    const seal = node("span", "journey-seal");
     seal.setAttribute("aria-hidden", "true");
+    seal.dataset.index = String(index + 1);
+    seal.append(icon(milestone.icon));
     const copy = node("div", "");
     copy.append(
       node("h3", "", milestone.label),
@@ -818,7 +896,7 @@ function journey(state: DiscoverySnapshot, openKeys: Set<string>): HTMLElement {
     list.append(item);
   }
   details.append(list);
-  section.append(heading, meter, note, details);
+  section.append(heading, stars, level, next, meter, note, details);
   return section;
 }
 function render(state: DiscoverySnapshot): void {
@@ -829,9 +907,14 @@ function render(state: DiscoverySnapshot): void {
   );
   const header = node("header", "masthead");
   header.append(
-    node("p", "brand", "CDXDLG"),
+    (() => {
+      const brand = node("p", "brand", " CDXDLG");
+      brand.prepend(icon("heart-fill"));
+      return brand;
+    })(),
     node("p", "privacy", "Yanıtlar yalnız bu sayfada tutulur."),
   );
+  if (offlineReady) header.append(offlineChip());
   const intro = node("div", "intro");
   intro.append(
     node("p", "eyebrow", "YETİŞKİNLER İÇİN DDLG KEŞFİ"),
@@ -986,3 +1069,16 @@ for (const event of ["pointerdown", "touchstart"])
     { passive: true },
   );
 render(engine.snapshot());
+// Hizmet işçisi yalnız sayfa dosyasını cihaza kaydeder. Yanıtları kaydetmez.
+// Bilgi yazısı ekranı yeniden çizmeden eklenir. Böylece odak yerinde kalır.
+if ("serviceWorker" in navigator && location.protocol.startsWith("http"))
+  void navigator.serviceWorker
+    .register("./sw.js")
+    .then(() => navigator.serviceWorker.ready)
+    .then(() => {
+      offlineReady = true;
+      const header = app.querySelector(".masthead");
+      if (header && !header.querySelector("#offline-ready"))
+        header.append(offlineChip());
+    })
+    .catch(() => undefined);

@@ -151,6 +151,20 @@ cp form.html docs/index.html
 Sonra değişiklikleri commit edin ve `main` dalını gönderin.
 Yeni gönderim Pages yayınını günceller.
 
+## İnternetsiz kullanım
+
+Form ilk açılışta kendini cihaza kaydeder. Sonra form internet olmadan da açılır.
+
+1. Formu bir kez internet varken açın.
+2. Sayfa “Form bu cihaza kaydedildi.” yazısını gösterene kadar bekleyin.
+3. Sonra formu internetsiz açabilirsiniz.
+
+Yanıtlar cihaza kaydedilmez. Sayfayı yenileyince form baştan başlar.
+
+## İkonlar
+
+İkonlar Phosphor Icons setindendir. Set MIT lisansı ile yayımlanır.
+
 ## Lisans
 
 Bu depo MIT lisansı ile yayımlanır.

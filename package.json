@@ -6,7 +6,7 @@
   "scripts": {
     "test": "node --test dedect.test.mjs discovery.test.mjs journey.test.mjs",
     "typecheck": "tsc --noEmit",
-    "check": "biome check form/journey.ts journey.test.mjs dedect.ts discovery-engine.ts role-model.ts psychometrics.ts example.ts dedect.test.mjs discovery.test.mjs form/app.ts form/build.mjs form/styles.css",
+    "check": "biome check form/journey.ts form/icons.ts journey.test.mjs dedect.ts discovery-engine.ts role-model.ts psychometrics.ts example.ts dedect.test.mjs discovery.test.mjs form/app.ts form/build.mjs form/styles.css",
     "verify": "npm run verify:core && npm run build && npm run test:ui",
     "build": "node form/build.mjs",
     "test:ui": "playwright test -c form/playwright.config.mjs",

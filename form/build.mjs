@@ -33,8 +33,8 @@ const hash = createHash("sha256").update(js).digest("base64");
 const html = `<!doctype html>
 <html lang="tr" data-keyboard="false">
 <head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-${hash}'; style-src 'unsafe-inline'; font-src data:; img-src data:; connect-src 'none'; base-uri 'none'; form-action 'none'">
-<meta name="color-scheme" content="light"><title>Rol keşfi</title>
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-${hash}'; style-src 'unsafe-inline'; font-src data:; img-src data:; connect-src 'none'; worker-src 'self'; base-uri 'none'; form-action 'none'">
+<meta name="color-scheme" content="light"><meta name="theme-color" content="#ffe3ef"><title>Rol keşfi</title>
 <style>${fonts}\n${css}</style></head>
 <body><div id="app"><p>Formu açmak için JavaScript etkin olmalıdır.</p></div>
 <p id="announcement" class="sr-only" role="status" aria-live="polite" aria-atomic="true"></p>
@@ -45,6 +45,45 @@ if (Buffer.byteLength(html) > 150000) {
   throw new Error("Form, 150.000 bayt boyut sınırını aştı.");
 }
 await writeFile(resolve(here, "../form.html"), html);
+await writeFile(resolve(here, "../docs/index.html"), html);
+// Hizmet işçisi sayfayı cihaza kaydeder. Sayfa sonra internetsiz açılır.
+// Sürüm sayfanın özetidir. Sayfa değişince eski kayıt silinir.
+const version = createHash("sha256").update(html).digest("hex").slice(0, 12);
+await writeFile(
+  resolve(here, "../docs/sw.js"),
+  `const PREFIX = "cdxdlg-";
+const CACHE = PREFIX + "${version}";
+const FILES = ["./", "./index.html"];
+self.addEventListener("install", (e) => {
+  e.waitUntil(caches.open(CACHE).then((c) => c.addAll(FILES)).then(() => self.skipWaiting()));
+});
+self.addEventListener("activate", (e) => {
+  e.waitUntil(
+    caches.keys()
+      .then((keys) => Promise.all(keys.filter((k) => k.startsWith(PREFIX) && k !== CACHE).map((k) => caches.delete(k))))
+      .then(() => self.clients.claim()),
+  );
+});
+self.addEventListener("fetch", (e) => {
+  const req = e.request;
+  if (req.method !== "GET" || new URL(req.url).origin !== self.location.origin) return;
+  e.respondWith(
+    caches.open(CACHE).then(async (cache) => {
+      const hit = await cache.match(req, { ignoreSearch: true });
+      const fresh = fetch(req).then((res) => {
+        if (res.ok) void cache.put(req, res.clone());
+        return res;
+      });
+      if (hit) {
+        fresh.catch(() => undefined);
+        return hit;
+      }
+      return fresh.catch(async () => (req.mode === "navigate" ? (await cache.match("./index.html")) ?? Response.error() : Response.error()));
+    }),
+  );
+});
+`,
+);
 await writeFile(
   resolve(here, "../soru-bankasi.json"),
   `${JSON.stringify(

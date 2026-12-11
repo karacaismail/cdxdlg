@@ -106,8 +106,20 @@ Pages yayını hazır `docs/index.html` dosyasını kullanır.
 Yayın kaynağı `main` dalındaki `/docs` klasörüdür.
 Yerel kontroller korunur.
 Kaynak değişince `npm run build` çalıştırın.
-Sonra `cp form.html docs/index.html` çalıştırın.
-Uygulama lisansını kullanıcı seçmeden eklemeyin.
+Derleme `form.html`, `docs/index.html` ve `docs/sw.js` dosyalarını yazar.
+Depo MIT lisansı ile yayımlanır.
+
+## İnternetsiz kullanım
+
+`docs/sw.js` sayfa dosyasını cihaza kaydeder.
+Sayfa sonra internetsiz açılır.
+Hizmet işçisi yanıtları kaydetmez.
+Sayfa değişince eski kayıt silinir.
+
+## İkonlar
+
+İkonlar Phosphor Icons setindendir. Set MIT lisansı ile yayımlanır.
+`form/icons.ts` dosyası bu setten üretilir.
 
 ## Oyunlaştırma sınırı
 
@@ -119,3 +131,4 @@ Aynı yanıtı tekrarlamak ilerlemeyi artırmaz.
 İlerleme mevcut yanıtlardan hesaplanır. Ayrı depo veya ağ kaydı tutulmaz.
 İfade turunun bitmesi kesin rol veya eksiksiz kanıt anlamına gelmez.
 Birleşim ve açıklama soruları varken son rozet açılmaz.
+Yıldız, seviye ve sıradaki rozet yalnız ele alınan ifade sayısından gelir.

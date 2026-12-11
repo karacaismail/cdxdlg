@@ -83,3 +83,24 @@ test("clearing answers recomputes milestones without accumulated or duplicate re
   assert.equal(journeyProgress(e.snapshot()).handled, 0);
   assert.equal(journeyProgress(e.snapshot()).milestones[0].earned, false);
 });
+test("stars, level and next badge come only from the handled count", () => {
+  const e = start();
+  const empty = journeyProgress(e.snapshot());
+  assert.equal(empty.stars, 0);
+  assert.deepEqual(empty.level, { n: 1, name: "Minik adım" });
+  assert.deepEqual(empty.next, { label: "İlk adım", remaining: 1 });
+  for (const n of [1, 2, 3])
+    e.dispatch({
+      type: "answer",
+      itemId: `giveAuthority.${n}`,
+      value: "unsure",
+    });
+  for (const d of DIMENSIONS.slice(1, 8))
+    e.dispatch({ type: "answer", itemId: `${d.id}.1`, value: 0 });
+  const ten = journeyProgress(e.snapshot());
+  assert.equal(ten.stars, 10);
+  assert.deepEqual(ten.level, { n: 2, name: "Uslu" });
+  assert.equal(ten.next.label, "Keşif çemberi");
+  assert.equal(ten.next.remaining, DIMENSIONS.length - 8);
+  for (const m of ten.milestones) assert.equal(typeof m.icon, "string");
+});
