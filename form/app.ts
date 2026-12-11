@@ -76,6 +76,17 @@ let showResults = false;
 const trail: string[] = [];
 /** Son cevaptan sonra oyuncu panelinde kısa süre görünen ödül yazısı. */
 let flash = "";
+/** Art arda verilen cevap sayısı. “Geri” düğmesi seriyi sıfırlar. */
+let streak = 0;
+/** Seviyeyle açılan avatarlar. Avatar yalnız cevap sayısına bağlıdır. */
+const AVATARS: IconName[] = [
+  "heart-fill",
+  "rabbit",
+  "smiley-wink",
+  "balloon",
+  "shield-star",
+  "crown",
+];
 let observer: ResizeObserver | null = null;
 const itemMap = new Map(
   DIMENSIONS.flatMap((d) => d.items.map((i) => [i.id, i] as const)),
@@ -135,9 +146,11 @@ function apply(event: DiscoveryEvent, target = "question-title"): void {
     flash =
       after.stars > before.stars
         ? after.level.n > before.level.n
-          ? `Seviye atladınız: ${after.level.name}!`
+          ? `Seviye atladınız: ${after.level.name}! Yeni avatar açıldı.`
           : "+1 ★"
         : "";
+    if (event.type === "answer") streak += 1;
+    if (event.type === "clear_answer" || event.type === "reset") streak = 0;
     if (event.type === "answer") {
       const at = trail.indexOf(event.itemId);
       if (at >= 0) trail.splice(at, 1);
@@ -836,6 +849,71 @@ function fill0(percent: number): HTMLElement {
   fill.style.setProperty("--journey-progress", `${percent}%`);
   return fill;
 }
+/**
+ * Kartı sağa sürüklemek “Evet”, sola sürüklemek “Hayır” demektir.
+ * Sağ ve sol ok tuşları da aynı işi yapar. Düğmeler her zaman çalışır.
+ */
+function makeSwipeCard(
+  card: HTMLElement,
+  yes: HTMLButtonElement,
+  no: HTMLButtonElement,
+): void {
+  card.classList.add("game-card");
+  const stampYes = node("span", "stamp stamp-yes", "EVET");
+  const stampNo = node("span", "stamp stamp-no", "HAYIR");
+  for (const s of [stampYes, stampNo]) s.setAttribute("aria-hidden", "true");
+  card.append(stampYes, stampNo);
+  let startX = 0;
+  let dx = 0;
+  let dragging = false;
+  const move = (x: number) => {
+    dx = x;
+    card.style.setProperty("--dx", `${dx}px`);
+    card.style.setProperty("--lean", String(Math.max(-1, Math.min(1, dx / 120))));
+  };
+  const fly = (answer: HTMLButtonElement, direction: 1 | -1) => {
+    card.dataset.fly = direction > 0 ? "yes" : "no";
+    const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
+    window.setTimeout(() => answer.click(), reduce ? 0 : 220);
+  };
+  card.addEventListener("pointerdown", (event) => {
+    if ((event.target as HTMLElement).closest("button, a, summary")) return;
+    dragging = true;
+    startX = event.clientX;
+    card.setPointerCapture(event.pointerId);
+    card.dataset.dragging = "true";
+  });
+  card.addEventListener("pointermove", (event) => {
+    if (dragging) move(event.clientX - startX);
+  });
+  const end = () => {
+    if (!dragging) return;
+    dragging = false;
+    delete card.dataset.dragging;
+    if (dx > 110) fly(yes, 1);
+    else if (dx < -110) fly(no, -1);
+    else move(0);
+  };
+  card.addEventListener("pointerup", end);
+  card.addEventListener("pointercancel", end);
+  swipeKeys = (event: KeyboardEvent) => {
+    if (event.altKey || event.ctrlKey || event.metaKey || card.dataset.fly)
+      return;
+    const target = event.target as HTMLElement;
+    if (target.closest("input, textarea, select, [role='radiogroup']")) return;
+    if (event.key === "ArrowRight") {
+      event.preventDefault();
+      move(140);
+      fly(yes, 1);
+    } else if (event.key === "ArrowLeft") {
+      event.preventDefault();
+      move(-140);
+      fly(no, -1);
+    }
+  };
+}
+let swipeKeys: ((event: KeyboardEvent) => void) | null = null;
+document.addEventListener("keydown", (event) => swipeKeys?.(event));
 /** Kişinin yolculukta nerede olduğunu gösteren adım çizgisi. */
 function stepper(state: DiscoverySnapshot): HTMLElement {
   const steps = ["Giriş", "Dünya", "Görevler", "Karakter"];
@@ -919,7 +997,29 @@ function journey(
   meter.append(fill);
   if (compact) {
     meter.append(fill0(progress.percent));
-    section.append(heading, stars, level, meter);
+    const avatar = node("span", "hud-avatar");
+    avatar.setAttribute("aria-hidden", "true");
+    avatar.append(icon(AVATARS[progress.level.n - 1] ?? "heart-fill"));
+    heading.prepend(avatar);
+    if (streak >= 3)
+      heading.append(node("p", "hud-streak", `Seri ×${streak}`));
+    const current =
+      state.next?.kind === "item" ? state.next.item.id.split(".")[0] : "";
+    const map = node("ol", "world-map");
+    map.setAttribute("aria-hidden", "true");
+    for (const d of DIMENSIONS) {
+      const stop = node("li", "world-stop");
+      const done =
+        state.excluded[d.id] ||
+        d.items.every(
+          (i) =>
+            state.answers[i.id] !== undefined || state.omitted.includes(i.id),
+        );
+      stop.dataset.state =
+        d.id === current ? "here" : done ? "done" : "ahead";
+      map.append(stop);
+    }
+    section.append(heading, map, stars, level, meter);
     if (flash) {
       const pop = node("p", "hud-flash", flash);
       pop.setAttribute("aria-hidden", "true");
@@ -996,6 +1096,7 @@ function render(state: DiscoverySnapshot): void {
   );
   if (offlineReady) header.append(offlineChip());
   const body = node("main");
+  swipeKeys = null;
   body.append(stepper(state));
   // Slayt görünümü: her ekranda tek soru. Sonuç ayrı bir ekrandır.
   const resultView =
@@ -1026,6 +1127,9 @@ function render(state: DiscoverySnapshot): void {
         text.append(slide.firstChild);
       slide.prepend(text);
     }
+    const yes = slide.querySelector<HTMLButtonElement>('[data-rating="3"]');
+    const no = slide.querySelector<HTMLButtonElement>('[data-rating="1"]');
+    if (yes && no) makeSwipeCard(slide, yes, no);
     const nav = node("div", "slide-nav");
     if (trail.length) {
       const back = button(" Geri", "slide-back", () => {
@@ -1045,7 +1149,9 @@ function render(state: DiscoverySnapshot): void {
       nav.append(peek);
     }
     slide.append(nav);
-    body.append(slide);
+    const deck = node("div", "deck");
+    deck.append(slide);
+    body.append(deck);
   }
   if (resultView) {
     const toolbar = node("div", "toolbar");

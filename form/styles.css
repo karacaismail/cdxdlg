@@ -430,6 +430,135 @@ h3 {
 .slide .answers:not(.rating-answers):not(.joint-answers) {
   grid-template-columns: 1fr;
 }
+/* Kart oyunu: deste, sürüklenen kart ve damgalar. */
+.deck {
+  position: relative;
+  max-width: 40rem;
+  margin-inline: auto;
+  padding-bottom: 1rem;
+}
+.deck::before,
+.deck::after {
+  content: "";
+  position: absolute;
+  inset: 0.75rem 1rem 0;
+  border-radius: var(--radius-panel);
+  background: var(--quiet);
+  box-shadow: var(--shadow-panel);
+  transform: translateY(0.5rem) scale(0.96);
+  z-index: 0;
+}
+.deck::after {
+  inset: 1.5rem 2rem 0;
+  opacity: 0.6;
+  transform: translateY(1rem) scale(0.92);
+}
+.game-card {
+  position: relative;
+  z-index: 1;
+  touch-action: pan-y;
+  user-select: none;
+  --dx: 0px;
+  --lean: 0;
+  transform: translateX(var(--dx)) rotate(calc(var(--lean) * 8deg));
+  transition: transform var(--motion-duration) var(--motion-easing);
+  cursor: grab;
+}
+.game-card[data-dragging="true"] {
+  transition: none;
+  cursor: grabbing;
+}
+.game-card[data-fly="yes"] {
+  transform: translateX(140%) rotate(18deg);
+  opacity: 0;
+  transition:
+    transform calc(var(--motion-duration) * 1.2) var(--motion-easing),
+    opacity calc(var(--motion-duration) * 1.2) var(--motion-easing);
+}
+.game-card[data-fly="no"] {
+  transform: translateX(-140%) rotate(-18deg);
+  opacity: 0;
+  transition:
+    transform calc(var(--motion-duration) * 1.2) var(--motion-easing),
+    opacity calc(var(--motion-duration) * 1.2) var(--motion-easing);
+}
+.stamp {
+  position: absolute;
+  top: 1.25rem;
+  padding: 0.25rem 0.75rem;
+  border-radius: var(--radius-control);
+  font-size: var(--text-section);
+  font-weight: var(--weight-strong);
+  letter-spacing: var(--tracking-label);
+  pointer-events: none;
+  opacity: 0;
+}
+.stamp-yes {
+  right: 1.25rem;
+  background: var(--accent);
+  color: var(--on-accent);
+  opacity: max(0, var(--lean));
+  transform: rotate(8deg);
+  box-shadow: var(--shadow-glow);
+}
+.stamp-no {
+  left: 1.25rem;
+  background: var(--ink);
+  color: var(--page);
+  opacity: max(0, calc(var(--lean) * -1));
+  transform: rotate(-8deg);
+}
+
+/* Oyuncu paneli: avatar, seri sayacı ve dünya haritası. */
+.journey-heading {
+  align-items: center;
+}
+.hud-avatar {
+  display: grid;
+  place-items: center;
+  width: 2.5rem;
+  height: 2.5rem;
+  border-radius: 999px;
+  background: var(--accent);
+  color: var(--on-accent);
+  box-shadow: var(--shadow-glow);
+  font-size: 1.25rem;
+}
+.hud-streak {
+  padding: 0.125rem 0.625rem;
+  border-radius: 999px;
+  background: var(--quiet);
+  color: var(--accent);
+  font-size: var(--text-small);
+  font-weight: var(--weight-strong);
+}
+.world-map {
+  list-style: none;
+  display: flex;
+  gap: 0.25rem;
+  margin: var(--space-sm) 0 0;
+  padding: 0;
+}
+.world-stop {
+  flex: 1;
+  height: 0.5rem;
+  border-radius: 999px;
+  background: var(--journey-track);
+}
+.world-stop[data-state="done"] {
+  background: var(--accent);
+}
+.world-stop[data-state="here"] {
+  background: var(--ink);
+  box-shadow: var(--shadow-glow);
+  animation: here-pulse 1.6s var(--motion-easing) infinite alternate;
+}
+@keyframes here-pulse {
+  to {
+    opacity: 0.55;
+  }
+}
+
 /* Sabit soru alanı: kart yüksekliği ve düğme yeri her slaytta aynı kalır. */
 .slide {
   display: flex;
@@ -894,8 +1023,12 @@ details[open] > summary::after {
     --motion-duration: 0ms;
   }
   .slide,
-  .hud-flash {
+  .hud-flash,
+  .world-stop[data-state="here"] {
     animation: none;
+  }
+  .game-card {
+    transition: none;
   }
 }
 @media (forced-colors: active) {
