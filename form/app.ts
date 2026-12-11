@@ -915,37 +915,10 @@ function render(state: DiscoverySnapshot): void {
     node("p", "privacy", "Yanıtlar yalnız bu sayfada tutulur."),
   );
   if (offlineReady) header.append(offlineChip());
-  const intro = node("div", "intro");
-  intro.append(
-    node("p", "eyebrow", "YETİŞKİNLER İÇİN DDLG KEŞFİ"),
-    node("h1", "", "Kendi ritminizde keşfedin"),
-    node(
-      "p",
-      "lead",
-      "Bakım ve güven temalı bir keşif günlüğü. Tercihlerinizi tanıyın, size uyan adı kendiniz seçin.",
-    ),
-    node(
-      "p",
-      "caption",
-      "Bu sürüm bir araştırma taslağıdır. Soruların Türkçe geçerliği henüz sınanmadı.",
-    ),
-  );
   const body = node("main");
   if (state.frame) {
     const toolbar = node("div", "toolbar");
-    toolbar.append(
-      frameControls(state),
-      node(
-        "p",
-        "caption",
-        "Bu dönem için aynı ilişkiyi veya durumu düşünün. Diğer bağlama geçmek yanıtları silmez.",
-      ),
-      node(
-        "p",
-        "session-status",
-        `${state.answeredCount} ifade yanıtlandı. Havuzda ${state.totalItems} ifade var.`,
-      ),
-    );
+    toolbar.append(frameControls(state));
     body.append(toolbar, journey(state, openKeys));
   }
   const workspace = node("div", "workspace");
@@ -1023,7 +996,7 @@ function render(state: DiscoverySnapshot): void {
     withdraw.id = "withdraw";
     footer.append(withdraw);
   }
-  app.replaceChildren(header, intro, body, footer);
+  app.replaceChildren(header, body, footer);
   observer?.disconnect();
   observer = new ResizeObserver((entries) => {
     for (const entry of entries) updateScroll(entry.target as HTMLElement);
