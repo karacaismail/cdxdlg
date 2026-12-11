@@ -857,13 +857,11 @@ function journey(state: DiscoverySnapshot, openKeys: Set<string>): HTMLElement {
           : "Acele etmeniz gerekmiyor. Her yanıt keşfin bir parçası.",
   );
   note.id = "journey-note";
-  const details = node("details", "journey-milestones");
-  details.dataset.key = "journey";
-  details.open = openKeys.has("journey");
+  const details = node("div", "journey-milestones");
   details.append(
     node(
-      "summary",
-      "",
+      "h3",
+      "journey-milestones-title",
       `Keşif rozetleri: ${progress.milestones.filter((m) => m.earned).length} / 4`,
     ),
     node(

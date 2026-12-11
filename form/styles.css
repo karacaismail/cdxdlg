@@ -560,6 +560,11 @@ summary {
 .journey-milestones {
   margin-top: var(--space-xs);
 }
+.journey-milestones-title {
+  margin: 0;
+  font-size: var(--text-base);
+  font-weight: var(--weight-strong);
+}
 .journey-badges {
   padding: 0;
   margin: var(--space-md) 0 0;
