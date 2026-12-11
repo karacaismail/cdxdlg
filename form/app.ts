@@ -9,7 +9,8 @@ import { hud, journeyPanel, stepper } from "./view/hud.ts";
 import { result, updateScroll } from "./view/result.ts";
 import { frameChoices, resume, slide } from "./view/slide.ts";
 import { topics } from "./view/topics.ts";
-import { FormViewModel } from "./view-model.ts";
+import { finish } from "./view/finish.ts";
+import { type FxEvent, FormViewModel } from "./view-model.ts";
 
 const app = document.querySelector<HTMLElement>("#app");
 if (!app) throw new Error("Form kökü bulunamadı.");
@@ -19,7 +20,13 @@ let observer: ResizeObserver | null = null;
 const vm = new FormViewModel({
   render(focusId) {
     render();
-    if (focusId) focus(focusId);
+    // Hedef ekranda yoksa odak ekranın başlığına gider.
+    if (focusId)
+      focus(
+        document.getElementById(focusId)
+          ? focusId
+          : (app.querySelector("h2[tabindex]")?.id ?? focusId),
+      );
   },
   say(text) {
     const live = document.getElementById("announcement");
@@ -28,6 +35,11 @@ const vm = new FormViewModel({
   fail(text) {
     const alert = document.getElementById("error");
     if (alert) alert.textContent = text;
+  },
+  fx(event) {
+    document.dispatchEvent(
+      new CustomEvent<FxEvent>("cdx:fx", { detail: event }),
+    );
   },
 });
 
@@ -40,7 +52,8 @@ function render(): void {
   );
   SwipeCard.active = null;
   const body = el("main", "", "", stepper(s));
-  if (vm.resultView(s))
+  if (vm.finishView(s)) body.append(finish(vm, s));
+  else if (vm.resultView(s))
     body.append(
       el("div", "toolbar", "", frameChoices(vm, s)),
       journeyPanel(s),
@@ -80,6 +93,22 @@ for (const type of ["pointerdown", "touchstart"])
   });
 
 render();
+
+/**
+ * Uyarlanan teslim: oyun efektleri ayrı bir dosyadır.
+ * Dosya yalnız hareket isteyen ve veri tasarrufu açık olmayan cihazda iner.
+ * Dosya inmezse form aynı biçimde çalışır.
+ */
+const saveData = (navigator as { connection?: { saveData?: boolean } })
+  .connection?.saveData;
+if (
+  location.protocol.startsWith("http") &&
+  !saveData &&
+  !matchMedia("(prefers-reduced-motion: reduce)").matches
+) {
+  const fxUrl = new URL("./fx.js", location.href).href;
+  void import(fxUrl).catch(() => undefined);
+}
 
 // Hizmet işçisi yalnız sayfa dosyasını cihaza kaydeder. Yanıtları kaydetmez.
 // Bilgi yazısı ekranı yeniden çizmeden eklenir. Böylece odak yerinde kalır.

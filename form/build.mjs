@@ -19,6 +19,16 @@ const bundled = await build({
   target: ["es2022"],
   legalComments: "none",
 });
+// Uyarlanan teslim: oyun efektleri ayrı dosyadır. Sayfa bu dosyayı koşullu indirir.
+const fx = await build({
+  entryPoints: [resolve(here, "fx/fx.ts")],
+  bundle: true,
+  write: false,
+  format: "esm",
+  minify: true,
+  target: ["es2022"],
+  legalComments: "none",
+});
 const js = bundled.outputFiles[0].text.replaceAll("</script", "<\\/script");
 const css = await readFile(resolve(here, "styles.css"), "utf8");
 const latin = (
@@ -33,7 +43,7 @@ const hash = createHash("sha256").update(js).digest("base64");
 const html = `<!doctype html>
 <html lang="tr" data-keyboard="false">
 <head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-${hash}'; style-src 'unsafe-inline'; font-src data:; img-src data:; connect-src 'none'; worker-src 'self'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-${hash}' 'self'; style-src 'unsafe-inline'; font-src data:; img-src data:; connect-src 'none'; worker-src 'self'; base-uri 'none'; form-action 'none'">
 <meta name="color-scheme" content="dark"><meta name="theme-color" content="#1a1030"><title>Rol keşfi</title>
 <style>${fonts}\n${css}</style></head>
 <body><div id="app"><p>Formu açmak için JavaScript etkin olmalıdır.</p></div>
@@ -46,6 +56,7 @@ if (Buffer.byteLength(html) > 200000) {
 }
 await writeFile(resolve(here, "../form.html"), html);
 await writeFile(resolve(here, "../docs/index.html"), html);
+await writeFile(resolve(here, "../docs/fx.js"), fx.outputFiles[0].text);
 // Hizmet işçisi sayfayı cihaza kaydeder. Sayfa sonra internetsiz açılır.
 // Sürüm sayfanın özetidir. Sayfa değişince eski kayıt silinir.
 const version = createHash("sha256").update(html).digest("hex").slice(0, 12);
@@ -112,5 +123,5 @@ await writeFile(
   )}\n`,
 );
 console.log(
-  `form.html: ${Buffer.byteLength(html)} bytes, standalone, no remote assets`,
+  `form.html: ${Buffer.byteLength(html)} bytes, standalone, no remote assets. fx.js: ${fx.outputFiles[0].contents.length} bytes, optional`,
 );

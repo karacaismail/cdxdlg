@@ -7,7 +7,21 @@ export interface ViewPort {
   render(focusId?: string): void;
   say(text: string): void;
   fail(text: string): void;
+  /** Oyun efekti. Efekt dosyası yüklenmediyse hiçbir şey olmaz. */
+  fx(event: FxEvent): void;
 }
+
+/** Efekt dosyasına giden olay. Yalnız ilerleme sayısını taşır, yanıtı taşımaz. */
+export interface FxEvent {
+  kind: "star" | "level" | "stage" | "finish" | "back";
+  text: string;
+  streak: number;
+}
+
+const STAGE: Partial<Record<DiscoverySnapshot["status"], string>> = {
+  frame: "Kapı açıldı",
+  asking: "Dünyaya girdiniz",
+};
 
 const EVENT_NOTE: Partial<Record<DiscoveryEvent["type"], string>> = {
   frame: "Bağlam değişti. Bu bağlamın yanıtları ve sonucu açıldı.",
@@ -48,6 +62,8 @@ export class FormViewModel {
   flash = "";
   /** Art arda verilen cevap sayısı. “Geri” düğmesi seriyi sıfırlar. */
   streak = 0;
+  /** Kişi bitiş ekranını geçtiyse true olur. */
+  finishSeen = false;
   /** Yanıtlanan ifadelerin sırası. “Geri” düğmesi bu sırayı kullanır. */
   private readonly trail: string[] = [];
 
@@ -55,6 +71,11 @@ export class FormViewModel {
 
   get state(): DiscoverySnapshot {
     return this.engine.snapshot();
+  }
+
+  /** Bitiş ekranı mı? */
+  finishView(s: DiscoverySnapshot): boolean {
+    return s.status === "review" && !this.finishSeen && !this.editing;
   }
 
   get canGoBack(): boolean {
@@ -72,6 +93,7 @@ export class FormViewModel {
   /** Motora olay gönderir, ekranı yeniler ve odağı taşır. */
   dispatch(event: DiscoveryEvent, focusId = "question-title"): void {
     try {
+      const was = this.state.status;
       const before = journeyProgress(this.state);
       const s = this.engine.dispatch(event);
       const after = journeyProgress(s);
@@ -86,6 +108,7 @@ export class FormViewModel {
       this.resetPending = false;
       this.view.render(focusId);
       this.view.say(announce(s, event));
+      this.view.fx(this.effect(was, s, after, event));
     } catch (error: unknown) {
       this.view.fail(
         error instanceof Error ? error.message : "İşlem tamamlanamadı.",
@@ -105,6 +128,27 @@ export class FormViewModel {
     if (last) this.dispatch({ type: "clear_answer", itemId: last });
   }
 
+  /** Hangi oyun efektinin oynayacağını seçer. */
+  private effect(
+    was: DiscoverySnapshot["status"],
+    s: DiscoverySnapshot,
+    p: ReturnType<typeof journeyProgress>,
+    e: DiscoveryEvent,
+  ): FxEvent {
+    const fx = (kind: FxEvent["kind"], text = "") => ({
+      kind,
+      text,
+      streak: this.streak,
+    });
+    if (s.status === "review" && was !== "review")
+      return fx("finish", "Görevler bitti");
+    if (s.status !== was && STAGE[s.status])
+      return fx("stage", STAGE[s.status]);
+    if (e.type === "clear_answer") return fx("back");
+    if (this.flash.startsWith("Seviye")) return fx("level", p.level.name);
+    return fx(this.flash ? "star" : "back");
+  }
+
   private track(e: DiscoveryEvent): void {
     if (e.type === "answer") {
       this.streak += 1;
@@ -116,6 +160,7 @@ export class FormViewModel {
     if (e.type === "reset" || e.type === "eligibility" || e.type === "frame") {
       this.trail.length = 0;
       this.showResults = false;
+      this.finishSeen = false;
     }
   }
 }

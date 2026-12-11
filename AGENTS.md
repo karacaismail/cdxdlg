@@ -146,3 +146,13 @@ Aynı yanıtı tekrarlamak ilerlemeyi artırmaz.
 İfade turunun bitmesi kesin rol veya eksiksiz kanıt anlamına gelmez.
 Birleşim ve açıklama soruları varken son rozet açılmaz.
 Yıldız, seviye ve sıradaki rozet yalnız ele alınan ifade sayısından gelir.
+
+## Uyarlanan teslim ve oyun efektleri
+
+Kullanıcı 11 Aralık 2026 Cuma günü önce 320 px düzenini ve uyarlanan teslimi istedi.
+
+- Soru kartı önce 320 px için kurulur. Düğmelerin üstünde ve altında boş alan kalmaz.
+- Oyun efektleri `docs/fx.js` dosyasındadır. Kaynak `form/fx/fx.ts` dosyasıdır.
+- Sayfa bu dosyayı yalnız iki koşulda indirir: cihaz hareketi azaltmak istemiyor ve veri tasarrufu kapalı.
+- Dosya inmezse form aynı biçimde çalışır. Bitiş ekranı efektsiz de görünür.
+- Efektler yanıt değerini bilmez. Efektler yalnız ilerleme olayını alır.

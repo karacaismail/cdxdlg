@@ -590,31 +590,35 @@ h3 {
   margin-top: var(--space-lg);
 }
 
-/* Sabit soru alanı: kart yüksekliği ve düğme yeri her slaytta aynı kalır. */
+/*
+ * Soru kartı önce 320 px için kurulur.
+ * Metin alanının alt sınırı vardır. Kısa sorularda düğmeler aynı yerde durur.
+ * Uzun soru metni alanı büyütür. Düğmelerin altında ve üstünde boş alan kalmaz.
+ */
 .slide {
+  --slide-text-min: 11rem;
   display: flex;
   flex-direction: column;
-  min-height: 34rem;
 }
 .slide-text {
-  flex: none;
-  height: 19rem;
-  overflow-y: auto;
+  min-height: var(--slide-text-min);
 }
-.slide > .answers {
+.slide > .answers,
+.slide > .choice-row {
   margin-top: var(--space-md);
 }
-.slide-nav {
-  margin-top: auto !important;
-  padding-top: var(--space-lg);
+.slide-nav:empty {
+  display: none;
 }
-@media (max-width: 40rem) {
+@media (min-width: 30rem) {
   .slide {
-    min-height: 40rem;
+    --slide-text-min: 9rem;
   }
-  .slide-text {
-    height: 24rem;
-  }
+}
+/* Arka kartlar ön kartın altında kalır. Her slayt türünde böyledir. */
+.deck > .slide {
+  position: relative;
+  z-index: 1;
 }
 .slide-nav {
   display: flex;
@@ -622,7 +626,7 @@ h3 {
   align-items: center;
   flex-wrap: wrap;
   gap: var(--space-sm);
-  margin-top: var(--space-lg);
+  margin-top: var(--space-md);
 }
 .slide-back {
   min-height: var(--control-hit);
@@ -649,6 +653,78 @@ h3 {
 }
 .result {
   max-width: 48rem;
+}
+
+/* Bitiş ekranı: önce 320 px için tek sütun. */
+.finish {
+  max-width: 40rem;
+  margin-inline: auto;
+  padding: var(--panel-padding);
+  border-radius: var(--radius-panel);
+  background: var(--surface);
+  box-shadow: var(--shadow-panel);
+  display: grid;
+  justify-items: center;
+  gap: var(--space-md);
+  text-align: center;
+}
+.finish-trophy {
+  display: grid;
+  place-items: center;
+  width: 4.5rem;
+  height: 4.5rem;
+  border-radius: 999px;
+  background: var(--accent);
+  color: var(--on-accent);
+  box-shadow: var(--shadow-glow);
+  font-size: 2.5rem;
+}
+.finish-title {
+  margin: 0;
+  font-size: var(--text-section);
+}
+.finish-level {
+  margin: 0;
+  color: var(--accent);
+  font-weight: var(--weight-strong);
+}
+.finish-stats,
+.finish-badges {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: var(--space-sm);
+}
+.finish-tile {
+  display: grid;
+  min-width: 5.5rem;
+  padding: var(--space-sm);
+  border-radius: var(--radius-control);
+  background: var(--quiet);
+}
+.finish-value {
+  font-size: var(--text-section);
+  font-weight: var(--weight-strong);
+  font-variant-numeric: tabular-nums;
+}
+.finish-label,
+.finish-badge {
+  font-size: var(--text-small);
+}
+.finish-badge {
+  display: flex;
+  align-items: center;
+  gap: var(--space-xs);
+  padding: 0.25rem 0.75rem;
+  border-radius: 999px;
+  background: var(--quiet);
+  color: var(--accent);
+}
+.finish-go {
+  width: 100%;
 }
 
 /* Adım çizgisi. Kişi formun neresinde olduğunu görür. */
