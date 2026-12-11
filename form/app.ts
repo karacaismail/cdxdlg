@@ -1120,7 +1120,7 @@ function render(state: DiscoverySnapshot): void {
         : state.status;
     // Soru metni sabit yükseklikte bir kutuya girer.
     // Böylece düğmeler her slaytta aynı yerde durur ve fare yerinden oynamaz.
-    const group = slide.querySelector(":scope > .answers");
+    const group = slide.querySelector(":scope > .answers, :scope > .choice-row");
     if (group) {
       const text = node("div", "slide-text");
       while (slide.firstChild && slide.firstChild !== group)

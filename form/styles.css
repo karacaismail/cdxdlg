@@ -561,6 +561,35 @@ h3 {
   }
 }
 
+/* Boşluk düzeni: öğeler birbirine değmez, aralar tek ölçüden gelir. */
+.masthead {
+  align-items: center;
+  margin-bottom: var(--space-xl);
+}
+.offline-chip {
+  display: flex;
+  align-items: center;
+  gap: var(--space-xs);
+  margin-top: var(--space-sm);
+  padding: var(--space-sm) var(--space-md);
+}
+.stepper {
+  margin-bottom: var(--space-xl);
+}
+.journey-compact {
+  margin-bottom: var(--space-xl);
+}
+.slide > * {
+  flex-shrink: 0;
+}
+.slide-text > * + * {
+  margin-top: var(--space-md);
+}
+.slide > .answers,
+.slide > .choice-row {
+  margin-top: var(--space-lg);
+}
+
 /* Sabit soru alanı: kart yüksekliği ve düğme yeri her slaytta aynı kalır. */
 .slide {
   display: flex;
