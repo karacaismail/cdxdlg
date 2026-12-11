@@ -34,7 +34,7 @@ const html = `<!doctype html>
 <html lang="tr" data-keyboard="false">
 <head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-${hash}'; style-src 'unsafe-inline'; font-src data:; img-src data:; connect-src 'none'; worker-src 'self'; base-uri 'none'; form-action 'none'">
-<meta name="color-scheme" content="light"><meta name="theme-color" content="#ffe3ef"><title>Rol keşfi</title>
+<meta name="color-scheme" content="dark"><meta name="theme-color" content="#1a1030"><title>Rol keşfi</title>
 <style>${fonts}\n${css}</style></head>
 <body><div id="app"><p>Formu açmak için JavaScript etkin olmalıdır.</p></div>
 <p id="announcement" class="sr-only" role="status" aria-live="polite" aria-atomic="true"></p>

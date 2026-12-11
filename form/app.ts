@@ -70,6 +70,12 @@ if (!root) throw new Error("Form kökü bulunamadı.");
 const app: HTMLElement = root;
 let editing: string | null = null;
 let resetPending = false;
+/** Kişi sonucu sorular bitmeden açtıysa true olur. */
+let showResults = false;
+/** Yanıtlanan ifadelerin sırası. “Geri” düğmesi bu sırayı kullanır. */
+const trail: string[] = [];
+/** Son cevaptan sonra oyuncu panelinde kısa süre görünen ödül yazısı. */
+let flash = "";
 let observer: ResizeObserver | null = null;
 const itemMap = new Map(
   DIMENSIONS.flatMap((d) => d.items.map((i) => [i.id, i] as const)),
@@ -116,7 +122,28 @@ function focus(id: string): void {
 }
 function apply(event: DiscoveryEvent, target = "question-title"): void {
   try {
+    const before = journeyProgress(engine.snapshot());
     const state = engine.dispatch(event);
+    const after = journeyProgress(state);
+    flash =
+      after.stars > before.stars
+        ? after.level.n > before.level.n
+          ? `Seviye atladınız: ${after.level.name}!`
+          : "+1 ★"
+        : "";
+    if (event.type === "answer") {
+      const at = trail.indexOf(event.itemId);
+      if (at >= 0) trail.splice(at, 1);
+      trail.push(event.itemId);
+    }
+    if (
+      event.type === "reset" ||
+      event.type === "eligibility" ||
+      event.type === "frame"
+    ) {
+      trail.length = 0;
+      showResults = false;
+    }
     editing = null;
     resetPending = false;
     render(state);
@@ -407,7 +434,7 @@ function results(state: DiscoverySnapshot, openKeys: Set<string>): HTMLElement {
   const section = node("aside", "result");
   section.id = "result";
   section.setAttribute("aria-labelledby", "result-title");
-  const title = node("h2", "result-title", "Tercihleriniz ve rol adları");
+  const title = node("h2", "result-title", "Karakter kartınız");
   title.id = "result-title";
   title.tabIndex = -1;
   section.append(
@@ -796,9 +823,14 @@ function topicDetails(
   section.append(combined);
   return section;
 }
+function fill0(percent: number): HTMLElement {
+  const fill = node("span", "journey-fill");
+  fill.style.setProperty("--journey-progress", `${percent}%`);
+  return fill;
+}
 /** Kişinin yolculukta nerede olduğunu gösteren adım çizgisi. */
 function stepper(state: DiscoverySnapshot): HTMLElement {
-  const steps = ["Onay", "Bağlam", "Sorular", "Sonuç"];
+  const steps = ["Giriş", "Dünya", "Görevler", "Karakter"];
   const current =
     state.status === "gate"
       ? 0
@@ -822,17 +854,21 @@ function stepper(state: DiscoverySnapshot): HTMLElement {
   }
   return list;
 }
-function journey(state: DiscoverySnapshot, openKeys: Set<string>): HTMLElement {
+function journey(
+  state: DiscoverySnapshot,
+  openKeys: Set<string>,
+  compact = false,
+): HTMLElement {
   const progress = journeyProgress(state);
   const section = node("section", "journey");
   section.id = "journey";
   section.setAttribute("aria-labelledby", "journey-title");
   const heading = node("div", "journey-heading");
-  const title = node("h2", "", "Keşif günlüğünüz");
+  const title = node("h2", "", compact ? "Oyuncu" : "Oyuncu paneli");
   title.id = "journey-title";
   heading.append(
     title,
-    node("p", "journey-count", `${progress.handled} / ${progress.total} ifade`),
+    node("p", "journey-count", `Görev ${progress.handled} / ${progress.total}`),
   );
   const stars = node("p", "journey-stars");
   stars.setAttribute("aria-hidden", "true");
@@ -859,6 +895,7 @@ function journey(state: DiscoverySnapshot, openKeys: Set<string>): HTMLElement {
   );
   next.id = "journey-next";
   const meter = node("div", "journey-track");
+  if (compact) section.classList.add("journey-compact");
   meter.id = "journey-meter";
   meter.setAttribute("role", "progressbar");
   meter.setAttribute("aria-label", "Ele alınan ifadeler");
@@ -872,6 +909,16 @@ function journey(state: DiscoverySnapshot, openKeys: Set<string>): HTMLElement {
   const fill = node("span", "journey-fill");
   fill.style.setProperty("--journey-progress", `${progress.percent}%`);
   meter.append(fill);
+  if (compact) {
+    meter.append(fill0(progress.percent));
+    section.append(heading, stars, level, meter);
+    if (flash) {
+      const pop = node("p", "hud-flash", flash);
+      pop.setAttribute("aria-hidden", "true");
+      section.append(pop);
+    }
+    return section;
+  }
   const note = node(
     "p",
     "journey-note",
@@ -889,7 +936,7 @@ function journey(state: DiscoverySnapshot, openKeys: Set<string>): HTMLElement {
     node(
       "h3",
       "journey-milestones-title",
-      `Keşif rozetleri: ${progress.milestones.filter((m) => m.earned).length} / 4`,
+      `Başarımlar: ${progress.milestones.filter((m) => m.earned).length} / 4`,
     ),
     node(
       "p",
@@ -942,15 +989,63 @@ function render(state: DiscoverySnapshot): void {
   if (offlineReady) header.append(offlineChip());
   const body = node("main");
   body.append(stepper(state));
-  if (state.frame) {
+  // Slayt görünümü: her ekranda tek soru. Sonuç ayrı bir ekrandır.
+  const resultView =
+    state.status === "review" || (showResults && state.frame !== null);
+  if (!resultView) {
+    if (state.frame) body.append(journey(state, openKeys, true));
+    const slide = question(state);
+    slide.classList.add("slide");
+    if (state.frame && state.next) {
+      const quest = node(
+        "p",
+        "quest-chip",
+        ` Görev ${state.answeredCount + 1}`,
+      );
+      quest.prepend(icon("sparkle"));
+      slide.prepend(quest);
+    }
+    slide.dataset.slide =
+      state.next && "itemId" in state.next
+        ? String(state.next.itemId)
+        : state.status;
+    const nav = node("div", "slide-nav");
+    if (trail.length) {
+      const back = button(" Geri", "slide-back", () => {
+        const last = trail.pop();
+        if (last) apply({ type: "clear_answer", itemId: last });
+      });
+      back.id = "slide-back";
+      nav.append(back);
+    }
+    if (state.frame && state.answeredCount > 0) {
+      const peek = button("Ara sonucu gör", "text-button", () => {
+        showResults = true;
+        render(engine.snapshot());
+        focus("result-title");
+      });
+      peek.id = "slide-result";
+      nav.append(peek);
+    }
+    slide.append(nav);
+    body.append(slide);
+  }
+  if (resultView) {
     const toolbar = node("div", "toolbar");
     toolbar.append(frameControls(state));
     body.append(toolbar, journey(state, openKeys));
+    if (state.status !== "review") {
+      const resume = button("Sorulara dön", "answer answer-yes", () => {
+        showResults = false;
+        render(engine.snapshot());
+        focus("question-title");
+      });
+      resume.id = "slide-resume";
+      body.append(resume);
+    }
+    body.append(results(state, openKeys));
   }
-  const workspace = node("div", "workspace");
-  workspace.append(question(state), results(state, openKeys));
-  body.append(workspace);
-  if (state.frame) {
+  if (resultView) {
     const method = node("details", "method");
     method.dataset.key = "method";
     method.open = openKeys.has("method");

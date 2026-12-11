@@ -18,39 +18,40 @@
   --line-question: 1.35;
   --tracking-title: -0.035em;
   --tracking-label: 0.055em;
-  --page: #fff1f7;
-  --glow-a: #ffd9ea;
-  --glow-b: #e8defc;
-  --journey-surface: #ffffff;
-  --journey-ink: #4a2440;
-  --journey-track: #f6cfe1;
-  --journey-accent: #ad2468;
-  --journey-star-empty: #f3c4da;
-  --offline-surface: #f1e8fd;
+  --page: #1a1030;
+  --glow-a: #3b1450;
+  --glow-b: #142a5a;
+  --journey-surface: #2a1b47;
+  --journey-ink: #fbeaff;
+  --journey-track: #3a2760;
+  --journey-accent: #ff6fb5;
+  --journey-star-empty: #4a3570;
+  --offline-surface: #33285a;
   --journey-track-height: 0.5rem;
   --journey-seal-size: 2.5rem;
   --journey-badge-min: 13rem;
-  --surface: #ffffff;
-  --surface-result: #f6effd;
-  --ink: #2b1830;
-  --muted: #694f66;
-  --accent: #ad2468;
-  --accent-hover: #951c58;
-  --on-accent: #ffffff;
-  --quiet: #ffe6f1;
-  --quiet-hover: #ffd3e6;
-  --unknown: #f1e8fd;
-  --unknown-hover: #e5d8fb;
-  --selected: #ffd3e6;
-  --selected-text: #6e1540;
-  --invalid: #8e2635;
-  --disabled-surface: #e7e2dc;
-  --disabled-text: #655d6c;
-  --focus-color: #ad2468;
+  --surface: #2a1b47;
+  --surface-result: #241640;
+  --ink: #fbeaff;
+  --muted: #c8b3dd;
+  --accent: #ff6fb5;
+  --accent-hover: #ff8cc4;
+  --on-accent: #2a0a1d;
+  --quiet: #3a2760;
+  --quiet-hover: #4a3277;
+  --unknown: #33285a;
+  --unknown-hover: #41346f;
+  --selected: #5a2e6e;
+  --selected-text: #ffd6ec;
+  --invalid: #ff8fa3;
+  --disabled-surface: #2f2448;
+  --disabled-text: #9c8bb3;
+  --focus-color: #ff6fb5;
   --focus-system: CanvasText;
-  --rule-color: #f0cfe0;
+  --rule-color: #4a3570;
   --shadow-panel:
-    0 1px 0 rgb(173 36 104 / 0.1), 0 0.25rem 0.75rem rgb(120 60 140 / 0.1);
+    0 0 0 1px rgb(255 111 181 / 0.18), 0 0.5rem 1.5rem rgb(0 0 0 / 0.35);
+  --shadow-glow: 0 0 1.25rem rgb(255 111 181 / 0.45);
   --stroke: 1px;
   --focus-width: 2px;
   --focus-offset: 0.3em;
@@ -362,6 +363,96 @@ h3 {
   color: var(--accent);
   font-size: var(--text-section);
 }
+/* Oyun katmanı: görev etiketi, ödül yazısı ve parlayan seçili düğme. */
+.quest-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-xs);
+  margin-bottom: var(--space-md);
+  padding: 0.25rem 0.75rem;
+  border-radius: 999px;
+  background: var(--quiet);
+  color: var(--accent);
+  font-size: var(--text-small);
+  font-weight: var(--weight-strong);
+  letter-spacing: var(--tracking-label);
+}
+.hud-flash {
+  margin-top: var(--space-sm);
+  color: var(--accent);
+  font-weight: var(--weight-strong);
+  text-shadow: var(--shadow-glow);
+  animation: hud-pop calc(var(--motion-duration) * 4) var(--motion-easing) both;
+}
+@keyframes hud-pop {
+  from {
+    opacity: 0;
+    transform: translateY(0.5rem) scale(0.9);
+  }
+}
+.answer-yes,
+.step[data-state="current"] .step-dot,
+.journey-fill {
+  box-shadow: var(--shadow-glow);
+}
+.journey-compact {
+  border: 1px solid var(--rule-color);
+}
+
+/* Slayt form: her ekranda tek soru kartı. */
+.slide {
+  max-width: 40rem;
+  margin-inline: auto;
+  padding: var(--panel-padding);
+  border-radius: var(--radius-panel);
+  background: var(--surface);
+  box-shadow: var(--shadow-panel);
+  animation: slide-in calc(var(--motion-duration) * 2) var(--motion-easing) both;
+}
+@keyframes slide-in {
+  from {
+    opacity: 0;
+    transform: translateX(1.5rem);
+  }
+}
+.slide .answers {
+  grid-template-columns: 1fr;
+}
+.slide-nav {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--space-sm);
+  margin-top: var(--space-lg);
+}
+.slide-back {
+  min-height: var(--control-hit);
+  padding: var(--space-sm) var(--space-md);
+  border: 0;
+  border-radius: 999px;
+  background: var(--quiet);
+  color: var(--ink);
+  font-weight: var(--weight-medium);
+}
+.slide-back::before {
+  content: "←";
+}
+.journey-compact {
+  max-width: 40rem;
+  margin-inline: auto;
+  margin-bottom: var(--space-md);
+}
+.journey-compact .journey-track {
+  margin-bottom: 0;
+}
+#slide-resume {
+  margin-bottom: var(--space-lg);
+}
+.result {
+  max-width: 48rem;
+}
+
 /* Adım çizgisi. Kişi formun neresinde olduğunu görür. */
 .stepper {
   list-style: none;
@@ -763,6 +854,10 @@ details[open] > summary::after {
 @media (prefers-reduced-motion: reduce) {
   :root {
     --motion-duration: 0ms;
+  }
+  .slide,
+  .hud-flash {
+    animation: none;
   }
 }
 @media (forced-colors: active) {
