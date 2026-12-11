@@ -620,9 +620,11 @@ function topicDetails(
     node(
       "p",
       "secondary",
-      "Konuyu açarak yanıtları inceleyebilir veya değiştirebilirsiniz.",
+      "Bir konuya dokunun. Yanıtlarınızı görür ve değiştirebilirsiniz.",
     ),
   );
+  const grid = node("div", "topic-grid");
+  section.append(grid);
   for (const dimension of DIMENSIONS) {
     const axis = state.axes.find((a) => a.id === dimension.id);
     if (!axis) continue;
@@ -631,14 +633,13 @@ function topicDetails(
     details.dataset.key = dimension.id;
     details.open = openKeys.has(dimension.id);
     const summary = node("summary", "topic-summary");
-    summary.append(
-      node("span", "", dimension.label),
-      node(
-        "span",
-        "caption",
-        `${statuses[axis.status]} · ${axis.numericCount}/3 sayısal yanıt`,
-      ),
-    );
+    const status = node("span", "topic-status", statuses[axis.status]);
+    status.dataset.status = axis.status;
+    const count = node("span", "topic-count", `${axis.numericCount}/3`);
+    count.setAttribute("aria-label", `${axis.numericCount} yanıt, 3 yanıt içinden`);
+    const meta = node("span", "topic-meta");
+    meta.append(status, count);
+    summary.append(node("span", "topic-name", dimension.label), meta);
     details.append(summary, node("p", "caption", dimension.meaning));
     if (axis.status === "insufficient" && axis.numericCount > 0)
       details.append(
@@ -756,7 +757,7 @@ function topicDetails(
     }
     extra.append(choices);
     details.append(extra);
-    section.append(details);
+    grid.append(details);
   }
   const combined = node("details", "topic");
   combined.dataset.key = "combined";
@@ -794,6 +795,32 @@ function topicDetails(
   }
   section.append(combined);
   return section;
+}
+/** Kişinin yolculukta nerede olduğunu gösteren adım çizgisi. */
+function stepper(state: DiscoverySnapshot): HTMLElement {
+  const steps = ["Onay", "Bağlam", "Sorular", "Sonuç"];
+  const current =
+    state.status === "gate"
+      ? 0
+      : state.status === "frame"
+        ? 1
+        : state.status === "review"
+          ? 3
+          : 2;
+  const list = node("ol", "stepper");
+  list.setAttribute("aria-label", "Formdaki adımlar");
+  for (const [index, label] of steps.entries()) {
+    const item = node("li", "step");
+    item.dataset.state =
+      index < current ? "done" : index === current ? "current" : "next";
+    if (index === current) item.setAttribute("aria-current", "step");
+    const dot = node("span", "step-dot", index < current ? "" : String(index + 1));
+    dot.setAttribute("aria-hidden", "true");
+    if (index < current) dot.append(icon("seal-check"));
+    item.append(dot, node("span", "step-label", label));
+    list.append(item);
+  }
+  return list;
 }
 function journey(state: DiscoverySnapshot, openKeys: Set<string>): HTMLElement {
   const progress = journeyProgress(state);
@@ -914,6 +941,7 @@ function render(state: DiscoverySnapshot): void {
   );
   if (offlineReady) header.append(offlineChip());
   const body = node("main");
+  body.append(stepper(state));
   if (state.frame) {
     const toolbar = node("div", "toolbar");
     toolbar.append(frameControls(state));

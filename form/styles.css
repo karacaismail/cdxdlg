@@ -362,24 +362,148 @@ h3 {
   color: var(--accent);
   font-size: var(--text-section);
 }
-.method {
-  margin-top: var(--space-xl);
+/* Adım çizgisi. Kişi formun neresinde olduğunu görür. */
+.stepper {
+  list-style: none;
+  margin: 0 0 var(--space-lg);
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: var(--space-xs);
 }
-.topic {
-  padding-block: var(--space-md);
-  border-bottom: var(--stroke) solid var(--rule-color);
+.step {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-xs);
+  font-size: var(--text-small);
+  color: var(--muted);
+  text-align: center;
 }
-.topic-summary {
-  font-weight: var(--weight-medium);
+.step-dot {
+  display: grid;
+  place-items: center;
+  width: 2rem;
+  height: 2rem;
+  border-radius: 999px;
+  background: var(--surface);
+  box-shadow: var(--shadow-panel);
+  font-weight: var(--weight-strong);
 }
-.topic-summary .caption {
-  display: block;
-  margin-top: var(--space-xs);
+.step[data-state="done"] .step-dot {
+  background: var(--quiet);
+  color: var(--accent);
 }
+.step[data-state="current"] .step-dot {
+  background: var(--accent);
+  color: var(--on-accent);
+}
+.step[data-state="current"] {
+  color: var(--ink);
+  font-weight: var(--weight-strong);
+}
+
+/* Açılır bölümler: varsayılan üçgen yerine dönen ok. */
 summary {
   cursor: pointer;
   min-height: var(--control-hit);
   padding-block: var(--space-sm);
+  list-style: none;
+  display: flex;
+  align-items: center;
+  gap: var(--space-sm);
+}
+summary::-webkit-details-marker {
+  display: none;
+}
+summary::after {
+  content: "";
+  flex: none;
+  width: 0.55em;
+  height: 0.55em;
+  margin-left: auto;
+  border-right: 2px solid currentColor;
+  border-bottom: 2px solid currentColor;
+  transform: rotate(45deg);
+  transition: transform var(--motion-duration) var(--motion-easing);
+  color: var(--muted);
+}
+details[open] > summary::after {
+  transform: rotate(-135deg);
+}
+
+.method {
+  margin-top: var(--space-xl);
+  padding: 0 var(--panel-padding);
+  border-radius: var(--radius-control);
+  background: var(--surface);
+  box-shadow: var(--shadow-panel);
+}
+.method[open] {
+  padding-bottom: var(--panel-padding);
+}
+
+/* Konu listesi: her konu kısa bir kart. Ad solda, durum ve sayı sağda. */
+.topic-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 18rem), 1fr));
+  gap: var(--space-sm);
+  margin-top: var(--space-lg);
+  align-items: start;
+}
+.topic {
+  padding: 0 var(--space-md);
+  border-radius: var(--radius-control);
+  background: var(--surface);
+  box-shadow: var(--shadow-panel);
+}
+.topic[open] {
+  padding-bottom: var(--space-md);
+  grid-column: 1 / -1;
+}
+.history > .topic {
+  margin-top: var(--space-sm);
+}
+.topic-summary {
+  font-weight: var(--weight-medium);
+}
+.topic-name {
+  min-width: 0;
+  flex: 1;
+}
+.topic-meta {
+  display: flex;
+  align-items: center;
+  gap: var(--space-xs);
+  flex: none;
+}
+.topic-status,
+.topic-count {
+  padding: 0.125rem 0.5rem;
+  border-radius: 999px;
+  font-size: var(--text-small);
+  font-weight: var(--weight-medium);
+  white-space: nowrap;
+  background: var(--quiet);
+  color: var(--muted);
+}
+.topic-count {
+  font-variant-numeric: tabular-nums;
+}
+.topic-status[data-status="high"] {
+  background: var(--accent);
+  color: var(--on-accent);
+}
+.topic-status[data-status="explore"],
+.topic-status[data-status="varies"] {
+  background: var(--unknown);
+  color: var(--selected-text);
+}
+.topic-status[data-status="insufficient"] {
+  display: none;
+}
+.topic summary::after {
+  margin-left: 0;
 }
 .item-list {
   padding-left: var(--space-lg);
@@ -392,7 +516,7 @@ summary {
   cursor: default;
 }
 .history {
-  margin-top: var(--space-xxl);
+  margin-top: var(--space-xl);
 }
 .history > .secondary {
   margin-top: var(--space-sm);
