@@ -41,8 +41,8 @@ const html = `<!doctype html>
 <p id="error" role="alert"></p>
 <noscript><p>Bu form yanıtları hesaplamak için JavaScript kullanır. Tarayıcınızda JavaScript'i etkinleştirin.</p></noscript>
 <script>${js}</script></body></html>`;
-if (Buffer.byteLength(html) > 150000) {
-  throw new Error("Form, 150.000 bayt boyut sınırını aştı.");
+if (Buffer.byteLength(html) > 200000) {
+  throw new Error("Form, 200.000 bayt boyut sınırını aştı.");
 }
 await writeFile(resolve(here, "../form.html"), html);
 await writeFile(resolve(here, "../docs/index.html"), html);

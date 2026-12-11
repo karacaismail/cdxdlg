@@ -73,7 +73,8 @@ Başarısız testleri geçerli saymak için kontrolleri zayıflatmayın.
 
 ## Teslim bütçesi
 
-Tek HTML dosyasının sıkıştırılmamış boyutu en çok 150.000 bayt olmalıdır.
+Tek HTML dosyasının sıkıştırılmamış boyutu en çok 200.000 bayt olmalıdır.
+Kullanıcı oyun ve slayt eklemelerini istedi. Bu yüzden sınır 11 Aralık 2026 Cuma günü 200.000 bayta çıktı.
 Bu sınır gömülü yazı tiplerini, JavaScript'i ve CSS'i kapsar.
 İlk açılış ve yanıt akışında dış ağ isteği olmamalıdır.
 Ölçüm, boş önbellekle tek dosya üzerinde yapılır.
