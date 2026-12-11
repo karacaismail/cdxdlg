@@ -132,7 +132,7 @@ function letters(e: HTMLElement): HTMLElement[] {
  */
 function deal(from: "left" | "below"): void {
   const left = from === "left";
-  tween(".deck .slide-text > *", {
+  tween(".deck > .slide:not(.next-card) .slide-text > *", {
     x: [left ? -40 : 24, 0],
     opacity: [0, 1],
     delay: stagger(ms(0.4)),

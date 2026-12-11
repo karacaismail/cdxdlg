@@ -76,6 +76,45 @@ export class FormViewModel {
     return this.engine.snapshot();
   }
 
+  /**
+   * Bir yanıttan sonra gelecek ekranı önceden hesaplar.
+   * Motorun kopyası ekrandaki bilgilerle kurulur. Gerçek motor değişmez.
+   * Arka kart bu sonucu bulanık gösterir.
+   */
+  preview(
+    s: DiscoverySnapshot,
+    itemId: string,
+    value: number,
+  ): DiscoverySnapshot | null {
+    if (!s.frame) return null;
+    const copy = new DiscoveryEngine();
+    const send = (e: DiscoveryEvent) => {
+      try {
+        copy.dispatch(e);
+      } catch {
+        // Uymayan bilgi atlanır. Önizleme yalnız süs içindir.
+      }
+    };
+    send({ type: "eligibility", value: true });
+    send({ type: "frame", value: s.frame });
+    send({ type: "mode", value: s.mode });
+    for (const [id, v] of Object.entries(s.answers))
+      if (v !== undefined) send({ type: "answer", itemId: id, value: v });
+    for (const [id, on] of Object.entries(s.excluded))
+      if (on)
+        send({
+          type: "exclude",
+          dimensionId: id,
+          value: true,
+        } as DiscoveryEvent);
+    for (const [id, v] of Object.entries(s.clarification))
+      send({ type: "clarify", dimensionId: id, value: v } as DiscoveryEvent);
+    for (const [id, v] of Object.entries(s.joint))
+      send({ type: "joint", roleId: id, value: v } as DiscoveryEvent);
+    send({ type: "answer", itemId, value } as DiscoveryEvent);
+    return copy.snapshot();
+  }
+
   /** Bitiş ekranı mı? */
   finishView(s: DiscoverySnapshot): boolean {
     return s.status === "review" && !this.finishSeen && !this.editing;

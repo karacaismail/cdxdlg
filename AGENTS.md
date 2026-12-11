@@ -173,3 +173,12 @@ Kullanıcı 11 Aralık 2026 Cuma günü zengin oyun kütüphaneleri istedi. Bu k
 - Animasyon eğrisi ve süresi CSS hareket tokenlarından okunur.
 - Ses kapalı başlar. Kişi sağ alttaki "Ses kapalı" düğmesiyle sesi açar.
 - Lisans metinleri derlenen dosyaların sonunda durur.
+
+## Küçük Uzay konsolu ve hazır arka kart
+
+Kullanıcı 12 Aralık 2026 Cumartesi günü iki şey istedi. Birincisi "little space" temalı gerçek bir oyun çerçevesidir. İkincisi arka kartın boş görünmemesidir.
+
+- Soru ekranı ve bitiş ekranı "Küçük Uzay" oyun konsolunun içinde durur. Kod `form/view/toy.ts` dosyasındadır.
+- Konsoldaki ışık, ızgara ve çıkartmalar süstür. Bunlar düğme değildir. Sahte düğme eklemeyin.
+- Arka kart sıradaki soruyu bulanık gösterir. `FormViewModel.preview` motorun kopyasını kurar. Gerçek motor değişmez.
+- Ön kart sürüklendikçe arka kart netleşir. Sağ "Evet" sonrasını, sol "Hayır" sonrasını gösterir.

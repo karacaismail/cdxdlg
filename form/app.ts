@@ -10,6 +10,7 @@ import { result, updateScroll } from "./view/result.ts";
 import { frameChoices, resume, slide } from "./view/slide.ts";
 import { topics } from "./view/topics.ts";
 import { finish } from "./view/finish.ts";
+import { toy } from "./view/toy.ts";
 import { type FxEvent, FormViewModel } from "./view-model.ts";
 
 const app = document.querySelector<HTMLElement>("#app");
@@ -52,7 +53,7 @@ function render(): void {
   );
   SwipeCard.active = null;
   const body = el("main", "", "", stepper(s));
-  if (vm.finishView(s)) body.append(finish(vm, s));
+  if (vm.finishView(s)) body.append(toy(finish(vm, s)));
   else if (vm.resultView(s))
     body.append(
       el("div", "toolbar", "", frameChoices(vm, s)),
@@ -62,7 +63,7 @@ function render(): void {
       method(vm, s, open),
       topics(vm, s, open),
     );
-  else body.append(...(s.frame ? [hud(vm, s)] : []), slide(vm, s));
+  else body.append(toy(!!s.frame && hud(vm, s), slide(vm, s)));
   app.replaceChildren(header(vm), body, footer(vm, s));
   observer?.disconnect();
   observer = new ResizeObserver((entries) => {

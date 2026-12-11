@@ -66,10 +66,10 @@ export class SwipeCard {
   private move(x: number): void {
     this.dx = x;
     this.card.style.setProperty("--dx", `${x}px`);
-    this.card.style.setProperty(
-      "--lean",
-      String(Math.max(-1, Math.min(1, x / 120))),
-    );
+    const lean = String(Math.max(-1, Math.min(1, x / 120)));
+    // Deste de eğimi bilir. Arka kart eğime göre netleşir.
+    for (const e of [this.card, this.card.parentElement])
+      e?.style.setProperty("--lean", lean);
   }
 
   private fly(dir: number): void {

@@ -437,7 +437,6 @@ h3 {
   margin-inline: auto;
   padding-bottom: 1rem;
 }
-.deck::before,
 .deck::after {
   content: "";
   position: absolute;
@@ -1157,5 +1156,163 @@ details[open] > summary::after {
   html[data-keyboard="true"] :focus-visible {
     outline: var(--focus-width) solid var(--focus-system);
     text-decoration: none;
+  }
+}
+
+/*
+ * Arka kart: sıradaki soru hazır bekler.
+ * Kart bulanık ve biraz küçüktür. Ön kart sürüklendikçe arka kart netleşir.
+ * Sağa sürükleyince "Evet" sonrası, sola sürükleyince "Hayır" sonrası görünür.
+ */
+.deck {
+  --lean: 0;
+  --pull: max(var(--lean), calc(var(--lean) * -1));
+}
+.deck > .slide.next-card {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  overflow: hidden;
+  pointer-events: none;
+  filter: blur(calc((1 - var(--pull)) * var(--next-blur)));
+  transform: scale(calc(0.95 + var(--pull) * 0.05));
+  transition:
+    filter var(--motion-duration) var(--motion-easing),
+    transform var(--motion-duration) var(--motion-easing),
+    opacity var(--motion-duration) var(--motion-easing);
+}
+.deck > .next-card[data-side="yes"] {
+  opacity: clamp(0, calc(1 + var(--lean) * 50), 1);
+}
+.deck > .next-card[data-side="no"] {
+  opacity: clamp(0, calc(var(--lean) * -50), 1);
+}
+
+/*
+ * Küçük Uzay oyun konsolu. Oyun ekranı bu oyuncağın içindedir.
+ * Gövde pastel plastiktir. Ekran gece gökyüzüdür.
+ * Gövdedeki çıkartmalar süstür ve düğme değildir.
+ */
+:root {
+  --next-blur: 6px;
+  --toy-shell-a: #ffbfe0;
+  --toy-shell-b: #c3adff;
+  --toy-shell-shade: rgb(70 30 110 / 0.35);
+  --toy-shell-light: rgb(255 255 255 / 0.6);
+  --toy-ink: #3a1f4d;
+  --toy-led: #7dffc1;
+  --toy-bezel: #0d0720;
+  --toy-sky: #2a1852;
+  --toy-sticker: #fff7fb;
+  --toy-radius: 2rem;
+  --toy-screen-radius: 1.25rem;
+}
+.toy {
+  position: relative;
+  max-width: 44rem;
+  margin-inline: auto;
+  padding: var(--space-xs) var(--space-xs) var(--space-md);
+  border-radius: var(--toy-radius);
+  background: linear-gradient(160deg, var(--toy-shell-a), var(--toy-shell-b));
+  box-shadow:
+    inset 0 3px 0 var(--toy-shell-light),
+    inset 0 -6px 0 var(--toy-shell-shade),
+    0 1.5rem 3rem rgb(0 0 0 / 0.45);
+}
+.toy-top {
+  display: flex;
+  align-items: center;
+  gap: var(--space-sm);
+  padding: var(--space-xs) var(--space-sm) var(--space-sm);
+  color: var(--toy-ink);
+}
+.toy-led {
+  width: 0.75rem;
+  height: 0.75rem;
+  border-radius: 999px;
+  background: var(--toy-led);
+  box-shadow: 0 0 0.5rem var(--toy-led);
+  animation: toy-blink 2.4s var(--motion-easing) infinite alternate;
+}
+@keyframes toy-blink {
+  to {
+    opacity: 0.45;
+  }
+}
+.toy-name {
+  margin: 0;
+  font-size: var(--text-small);
+  font-weight: var(--weight-strong);
+  letter-spacing: var(--tracking-label);
+}
+.toy-grill {
+  display: flex;
+  gap: 0.25rem;
+  margin-left: auto;
+  color: var(--toy-shell-shade);
+  font-size: 0.875rem;
+}
+.toy-screen {
+  padding: var(--space-xs);
+  border-radius: var(--toy-screen-radius);
+  background: radial-gradient(circle at 30% 0%, var(--toy-sky), var(--toy-bezel) 75%);
+  box-shadow:
+    inset 0 0 0 0.375rem rgb(0 0 0 / 0.35),
+    inset 0 0.5rem 1.5rem rgb(0 0 0 / 0.6);
+}
+.toy-screen > .journey-compact {
+  margin-bottom: var(--space-sm);
+}
+.toy-sticker {
+  display: none;
+  position: absolute;
+  place-items: center;
+  width: 3rem;
+  height: 3rem;
+  border-radius: 999px;
+  background: var(--toy-sticker);
+  color: var(--toy-ink);
+  box-shadow: 0 0.25rem 0.5rem rgb(0 0 0 / 0.25);
+  font-size: 1.5rem;
+}
+@media (min-width: 30rem) {
+  .toy {
+    padding: var(--space-sm) var(--space-sm) var(--space-lg);
+  }
+  .toy-screen {
+    padding: var(--space-sm);
+  }
+}
+@media (min-width: 56rem) {
+  .toy-sticker {
+    display: grid;
+  }
+  .toy-sticker:nth-of-type(1) {
+    top: 18%;
+    left: -1.25rem;
+    transform: rotate(-14deg);
+  }
+  .toy-sticker:nth-of-type(2) {
+    top: 52%;
+    right: -1.25rem;
+    transform: rotate(10deg);
+  }
+  .toy-sticker:nth-of-type(3) {
+    bottom: -1rem;
+    left: 18%;
+    transform: rotate(8deg);
+  }
+  .toy-sticker:nth-of-type(4) {
+    top: -1rem;
+    right: 22%;
+    transform: rotate(-6deg);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .toy-led {
+    animation: none;
+  }
+  .deck > .slide.next-card {
+    transition: none;
   }
 }

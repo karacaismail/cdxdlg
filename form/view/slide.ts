@@ -2,7 +2,16 @@ import type { DiscoverySnapshot } from "../../dedect.ts";
 import { attrs, button, choices, el, icon } from "../ui/dom.ts";
 import { SwipeCard } from "../ui/swipe-card.ts";
 import type { FormViewModel } from "../view-model.ts";
-import { CLARIFY, dimension, FRAMES, ITEMS, JOINT, YES_NO } from "./labels.ts";
+import {
+  CLARIFY,
+  dimension,
+  FRAMES,
+  ITEMS,
+  JOINT,
+  NO,
+  YES,
+  YES_NO,
+} from "./labels.ts";
 
 /** Bir slaytın içeriği. Slayt kabuğu her soru türünde aynıdır. */
 interface Prompt {
@@ -144,11 +153,12 @@ function prompt(vm: FormViewModel, s: DiscoverySnapshot): Prompt {
   };
 }
 
-/**
- * Soru slaytı. Metin alanı sabit yüksekliktedir.
- * Böylece düğmeler her slaytta aynı yerde durur.
- */
-export function slide(vm: FormViewModel, s: DiscoverySnapshot): HTMLElement {
+/** Kartın yüzü. Ön kart ve arka kart aynı yüzü kullanır. */
+function face(
+  vm: FormViewModel,
+  s: DiscoverySnapshot,
+  live: boolean,
+): { card: HTMLElement; p: Prompt } {
   const p = prompt(vm, s);
   const title = attrs(el("h2", "question-title", p.title), {
     id: "question-title",
@@ -158,7 +168,7 @@ export function slide(vm: FormViewModel, s: DiscoverySnapshot): HTMLElement {
     "div",
     "slide-nav",
     "",
-    vm.canGoBack &&
+    (vm.canGoBack || !live) &&
       !vm.editing &&
       button(" Geri", "slide-back", () => vm.back(), { id: "slide-back" }),
     !!s.frame &&
@@ -168,40 +178,66 @@ export function slide(vm: FormViewModel, s: DiscoverySnapshot): HTMLElement {
         "Ara sonucu gör",
         "text-button",
         () => vm.update((m) => (m.showResults = true), "result-title"),
-        { id: "slide-result" },
+        {
+          id: "slide-result",
+        },
       ),
   );
   const quest =
     !!s.frame &&
     !!s.next &&
     !vm.editing &&
-    el("p", "quest-chip", ` Görev ${s.answeredCount + 1}`);
-  if (quest) quest.prepend(icon("sparkle"));
-  const card = attrs(
+    el("p", "quest-chip", "", icon("sparkle"), ` Görev ${s.answeredCount + 1}`);
+  const card = el(
+    "section",
+    "question slide",
+    "",
+    quest,
     el(
-      "section",
-      "question slide",
+      "div",
+      "slide-text",
       "",
-      quest,
-      el(
-        "div",
-        "slide-text",
-        "",
-        p.eyebrow && el("p", "eyebrow", p.eyebrow),
-        title,
-        p.help && el("p", "question-help", p.help),
-      ),
-      p.answers,
-      ...(p.after ?? []),
-      nav,
+      p.eyebrow && el("p", "eyebrow", p.eyebrow),
+      title,
+      p.help && el("p", "question-help", p.help),
     ),
-    { id: "question", "aria-labelledby": "question-title" },
+    p.answers,
+    ...(p.after ?? []),
+    nav,
   );
-  Object.assign(card.dataset, p.data);
+  if (live) {
+    attrs(card, { id: "question", "aria-labelledby": "question-title" });
+    Object.assign(card.dataset, p.data);
+  } else {
+    // Arka kart yalnız görüntüdür. Ekran okuyucu ve klavye ona ulaşmaz.
+    for (const e of card.querySelectorAll("[id]")) e.removeAttribute("id");
+    card.classList.add("next-card");
+    attrs(card, { "aria-hidden": "true", inert: "" });
+  }
+  return { card, p };
+}
+
+/**
+ * Soru slaytı. Metin alanının alt sınırı vardır, düğmeler her kartta aynı yerde durur.
+ * Arkada sıradaki kart hazır bekler. Kart bulanıktır.
+ * Ön kart sürüklendikçe arka kartın bulanıklığı azalır. Sağda "Evet", solda "Hayır" sonrası görünür.
+ */
+export function slide(vm: FormViewModel, s: DiscoverySnapshot): HTMLElement {
+  const { card, p } = face(vm, s, true);
+  const deck = el("div", "deck", "");
   const yes = p.answers.querySelector<HTMLButtonElement>('[data-rating="3"]');
   const no = p.answers.querySelector<HTMLButtonElement>('[data-rating="1"]');
+  const itemId = card.dataset.item;
+  if (yes && no && itemId && !vm.editing) {
+    const after = [YES, NO].map((v) => vm.preview(s, itemId, v));
+    const [y, n] = after.map((ps) => (ps ? face(vm, ps, false).card : null));
+    const same = y && n && y.textContent === n.textContent;
+    if (y) deck.append(same ? y : attrs(y, { "data-side": "yes" }));
+    if (n && !same) deck.append(attrs(n, { "data-side": "no" }));
+  }
+  deck.append(card);
   if (yes && no) new SwipeCard(card, yes, no);
-  return el("div", "deck", "", card);
+  return deck;
 }
 
 /** Sonuç ekranından sorulara dönüş düğmesi. */
