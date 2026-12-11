@@ -1,0 +1,777 @@
+{
+  "version": "role-discovery/0.3.0",
+  "validation": "Original exploratory items; Turkish psychometric validation not_run",
+  "responseOptions": [
+    0,
+    1,
+    2,
+    3,
+    4,
+    "unsure",
+    "skip"
+  ],
+  "scoring": {
+    "precedence": [
+      "range_at_least_3_varies",
+      "two_at_least_3_high",
+      "all_at_most_1_low",
+      "otherwise_explore"
+    ],
+    "minimumNumericResponses": 2,
+    "incompleteEvidence": "Settle only if every 0–4 completion yields the same class"
+  },
+  "dimensions": [
+    {
+      "id": "giveAuthority",
+      "label": "Kararları üstlenme",
+      "meaning": "Etkinliği kimin uyguladığından ayrı olarak karar yetkisini düşünün.",
+      "sources": [
+        "AMORE",
+        "user-draft"
+      ],
+      "items": [
+        {
+          "id": "giveAuthority.1",
+          "dimensionId": "giveAuthority",
+          "prompt": "Ortak sınırlarımızı belirledikten sonra akışla ilgili kararları üstlenmek isterim.",
+          "position": 0
+        },
+        {
+          "id": "giveAuthority.2",
+          "dimensionId": "giveAuthority",
+          "prompt": "İkimizin de istediği seçenekler arasında son kararı partnerimin bana bırakması hoşuma gider.",
+          "position": 1
+        },
+        {
+          "id": "giveAuthority.3",
+          "dimensionId": "giveAuthority",
+          "prompt": "Etkinliği partnerim uygulasa da akışı ben yönlendirmek isterim.",
+          "position": 2
+        }
+      ]
+    },
+    {
+      "id": "receiveAuthority",
+      "label": "Kararı partnere bırakma",
+      "meaning": "Karar bırakmak, vazgeçme hakkınızı bırakmak anlamına gelmez.",
+      "sources": [
+        "AMORE",
+        "user-draft"
+      ],
+      "items": [
+        {
+          "id": "receiveAuthority.1",
+          "dimensionId": "receiveAuthority",
+          "prompt": "İkimizin de istediği seçenekler arasında kararı partnerime bırakmak hoşuma gider.",
+          "position": 0
+        },
+        {
+          "id": "receiveAuthority.2",
+          "dimensionId": "receiveAuthority",
+          "prompt": "Kendi tercihlerimi söyleyebildiğim bir ilişkide partnerimin yönlendirmesini isterim.",
+          "position": 1
+        },
+        {
+          "id": "receiveAuthority.3",
+          "dimensionId": "receiveAuthority",
+          "prompt": "Etkinliği ben uygulasam da akışla ilgili kararları partnerime bırakmak isterim.",
+          "position": 2
+        }
+      ]
+    },
+    {
+      "id": "giveAction",
+      "label": "Etkinliği uygulama",
+      "meaning": "Burada karar yetkisini değil, birlikte seçilen etkinliği kimin uyguladığını düşünün.",
+      "sources": [
+        "SMCL",
+        "user-draft"
+      ],
+      "items": [
+        {
+          "id": "giveAction.1",
+          "dimensionId": "giveAction",
+          "prompt": "Birlikte seçtiğimiz etkinliği partnerime uygulayan taraf olmak isterim.",
+          "position": 0
+        },
+        {
+          "id": "giveAction.2",
+          "dimensionId": "giveAction",
+          "prompt": "Her adıma birlikte karar versek de uygulamayı ben üstlenmek isterim.",
+          "position": 1
+        },
+        {
+          "id": "giveAction.3",
+          "dimensionId": "giveAction",
+          "prompt": "Akışı partnerim yönetse de seçtiğimiz etkinliği ona uygulamak isterim.",
+          "position": 2
+        }
+      ]
+    },
+    {
+      "id": "receiveAction",
+      "label": "Etkinliği alma",
+      "meaning": "Etkinliği almak ile kararları partnere bırakmak farklı tercihlerdir.",
+      "sources": [
+        "SMCL",
+        "user-draft"
+      ],
+      "items": [
+        {
+          "id": "receiveAction.1",
+          "dimensionId": "receiveAction",
+          "prompt": "Birlikte seçtiğimiz etkinliği partnerimin bana uygulaması hoşuma gider.",
+          "position": 0
+        },
+        {
+          "id": "receiveAction.2",
+          "dimensionId": "receiveAction",
+          "prompt": "Her adıma birlikte karar versek de etkinliği alan taraf olmak isterim.",
+          "position": 1
+        },
+        {
+          "id": "receiveAction.3",
+          "dimensionId": "receiveAction",
+          "prompt": "Akışı ben yönetsem de etkinliği partnerimin bana uygulamasını isterim.",
+          "position": 2
+        }
+      ]
+    },
+    {
+      "id": "belonging",
+      "label": "Sembolik aidiyet",
+      "meaning": "Burada kişinin hakları değil, iki yetişkinin seçtiği bir rol anlatılır.",
+      "sources": [
+        "user-draft"
+      ],
+      "items": [
+        {
+          "id": "belonging.1",
+          "dimensionId": "belonging",
+          "prompt": "Partnerime ait olma fikrini seçtiğim rolün bir parçası olarak yaşamak isterim.",
+          "position": 0
+        },
+        {
+          "id": "belonging.2",
+          "dimensionId": "belonging",
+          "prompt": "Birlikte seçtiğimiz bir davranışın bu aidiyeti simgelemesi hoşuma gider.",
+          "position": 1
+        },
+        {
+          "id": "belonging.3",
+          "dimensionId": "belonging",
+          "prompt": "Anlaştığımız süre boyunca bu aidiyetin aramızdaki ilişkide anlam taşımasını isterim.",
+          "position": 2
+        }
+      ]
+    },
+    {
+      "id": "ownership",
+      "label": "Aidiyetin karşı tarafında olma",
+      "meaning": "Partneriniz bu rolü kendi seçer. İkiniz de istediğiniz zaman rolden çıkabilirsiniz.",
+      "sources": [
+        "claude-draft"
+      ],
+      "items": [
+        {
+          "id": "ownership.1",
+          "dimensionId": "ownership",
+          "prompt": "Partnerimin bana ait olma fikrini bir rol olarak benimsemesi hoşuma gider.",
+          "position": 0
+        },
+        {
+          "id": "ownership.2",
+          "dimensionId": "ownership",
+          "prompt": "Birlikte seçtiğimiz bir davranışla partnerimin bana aidiyetini simgelemesini isterim.",
+          "position": 1
+        },
+        {
+          "id": "ownership.3",
+          "dimensionId": "ownership",
+          "prompt": "Anlaştığımız süre boyunca bu aidiyetin ilişkimizde anlam taşımasını isterim.",
+          "position": 2
+        }
+      ]
+    },
+    {
+      "id": "obedience",
+      "label": "Talimatı izleme",
+      "meaning": "Gerçek zorunluluğu değil, kendi isteğinizle kabul ettiğiniz talimatı düşünün.",
+      "sources": [
+        "user-draft"
+      ],
+      "items": [
+        {
+          "id": "obedience.1",
+          "dimensionId": "obedience",
+          "prompt": "Kabul ettiğim bir talimatı söylendiği gibi uygulamak bana keyif verir.",
+          "position": 0
+        },
+        {
+          "id": "obedience.2",
+          "dimensionId": "obedience",
+          "prompt": "Yapılacak işi bilsem de partnerimin talimat vermesi hoşuma gider.",
+          "position": 1
+        },
+        {
+          "id": "obedience.3",
+          "dimensionId": "obedience",
+          "prompt": "İki seçenek de bana uygunken partnerimin talimatını izlemeyi seçmek isterim.",
+          "position": 2
+        }
+      ]
+    },
+    {
+      "id": "givePain",
+      "label": "Acı duyumunu verme",
+      "meaning": "Yalnız partnerinizin istediği ve durdurabildiği bir etkileşimi düşünün.",
+      "sources": [
+        "SMCL",
+        "user-draft"
+      ],
+      "items": [
+        {
+          "id": "givePain.1",
+          "dimensionId": "givePain",
+          "prompt": "Partnerimin istediği acı duyumunu ona veren taraf olmak ilgimi çeker.",
+          "position": 0
+        },
+        {
+          "id": "givePain.2",
+          "dimensionId": "givePain",
+          "prompt": "Partnerim başka bir etkinlik de istese özellikle bu duyumu vermeyi seçmek isterim.",
+          "position": 1
+        },
+        {
+          "id": "givePain.3",
+          "dimensionId": "givePain",
+          "prompt": "Kararları eşit paylaşsak da istenen acı duyumunu vermek ilgimi çeker.",
+          "position": 2
+        }
+      ]
+    },
+    {
+      "id": "receivePain",
+      "label": "Acı duyumunu alma",
+      "meaning": "Yalnız sizin istediğiniz ve durdurabildiğiniz bir etkileşimi düşünün.",
+      "sources": [
+        "SMCL"
+      ],
+      "items": [
+        {
+          "id": "receivePain.1",
+          "dimensionId": "receivePain",
+          "prompt": "Ortak sınırlarımız içinde seçtiğim acı duyumunu almak ilgimi çeker.",
+          "position": 0
+        },
+        {
+          "id": "receivePain.2",
+          "dimensionId": "receivePain",
+          "prompt": "Başka bir etkinlik de mümkünken özellikle bu duyumu almayı seçmek isterim.",
+          "position": 1
+        },
+        {
+          "id": "receivePain.3",
+          "dimensionId": "receivePain",
+          "prompt": "Akışı ben yönetsem de seçtiğim acı duyumunu almak ilgimi çeker.",
+          "position": 2
+        }
+      ]
+    },
+    {
+      "id": "receiveRope",
+      "label": "İple bağlanan taraf",
+      "meaning": "İpin görünüşünü beğenmek ile bağlanan tarafı istemek farklıdır.",
+      "sources": [
+        "SMCL",
+        "user-draft"
+      ],
+      "items": [
+        {
+          "id": "receiveRope.1",
+          "dimensionId": "receiveRope",
+          "prompt": "Birlikte seçtiğimiz ip etkinliğinde bağlanan taraf olmak isterim.",
+          "position": 0
+        },
+        {
+          "id": "receiveRope.2",
+          "dimensionId": "receiveRope",
+          "prompt": "İpin görünüşünü beğenmenin ötesinde bağlanan kişi olmayı merak ederim.",
+          "position": 1
+        },
+        {
+          "id": "receiveRope.3",
+          "dimensionId": "receiveRope",
+          "prompt": "Akışla ilgili kararları ben alsam da bağlanan taraf olmak isterim.",
+          "position": 2
+        }
+      ]
+    },
+    {
+      "id": "giveRope",
+      "label": "İple bağlayan taraf",
+      "meaning": "Burada bağlanan kişiyi değil, uygulamayı üstlenen kişiyi düşünün.",
+      "sources": [
+        "SMCL"
+      ],
+      "items": [
+        {
+          "id": "giveRope.1",
+          "dimensionId": "giveRope",
+          "prompt": "Birlikte seçtiğimiz ip etkinliğinde bağlayan taraf olmak isterim.",
+          "position": 0
+        },
+        {
+          "id": "giveRope.2",
+          "dimensionId": "giveRope",
+          "prompt": "İpin görünüşünü beğenmenin ötesinde uygulamayı ben üstlenmek isterim.",
+          "position": 1
+        },
+        {
+          "id": "giveRope.3",
+          "dimensionId": "giveRope",
+          "prompt": "Akışı partnerim yönetse de bağlayan taraf olmak isterim.",
+          "position": 2
+        }
+      ]
+    },
+    {
+      "id": "receiveDegradation",
+      "label": "Küçük düşürülme temasını alma",
+      "meaning": "Günlük kötü davranışı değil, sınırları önceden seçilen bir canlandırmayı düşünün.",
+      "sources": [
+        "SMCL",
+        "user-draft"
+      ],
+      "items": [
+        {
+          "id": "receiveDegradation.1",
+          "dimensionId": "receiveDegradation",
+          "prompt": "Anlaştığımız canlandırmada küçük düşürülme temasının bana yöneltilmesi ilgimi çeker.",
+          "position": 0
+        },
+        {
+          "id": "receiveDegradation.2",
+          "dimensionId": "receiveDegradation",
+          "prompt": "Sınırlarını belirlediğimiz oyunda geçici olarak daha aşağıda gösterilen rolü almak isterim.",
+          "position": 1
+        },
+        {
+          "id": "receiveDegradation.3",
+          "dimensionId": "receiveDegradation",
+          "prompt": "Sözcükleri ve sınırları ben seçsem de bu temayı alan taraf olmak isterim.",
+          "position": 2
+        }
+      ]
+    },
+    {
+      "id": "giveDegradation",
+      "label": "Küçük düşürülme temasını yöneltme",
+      "meaning": "Yalnız partnerinizin istediği bir canlandırmayı düşünün.",
+      "sources": [
+        "SMCL"
+      ],
+      "items": [
+        {
+          "id": "giveDegradation.1",
+          "dimensionId": "giveDegradation",
+          "prompt": "Partnerimin istediği canlandırmada küçük düşürülme temasını ona yöneltmek ilgimi çeker.",
+          "position": 0
+        },
+        {
+          "id": "giveDegradation.2",
+          "dimensionId": "giveDegradation",
+          "prompt": "Birlikte seçtiğimiz sözlerle bu canlandırmayı uygulayan taraf olmak isterim.",
+          "position": 1
+        },
+        {
+          "id": "giveDegradation.3",
+          "dimensionId": "giveDegradation",
+          "prompt": "Kararları eşit paylaşsak da istenen bu temayı yöneltmek ilgimi çeker.",
+          "position": 2
+        }
+      ]
+    },
+    {
+      "id": "challenge",
+      "label": "Şakacı meydan okumayı başlatma",
+      "meaning": "Gerçek itirazı değil, iki tarafın da oyun saydığı takılmayı düşünün.",
+      "sources": [
+        "user-draft"
+      ],
+      "items": [
+        {
+          "id": "challenge.1",
+          "dimensionId": "challenge",
+          "prompt": "İkimizin de oyun saydığı bir anda şakacı meydan okumayı başlatmak isterim.",
+          "position": 0
+        },
+        {
+          "id": "challenge.2",
+          "dimensionId": "challenge",
+          "prompt": "Oyun içindeki talimata, önceden anlaştığımız bir takılmayla karşılık vermek hoşuma gider.",
+          "position": 1
+        },
+        {
+          "id": "challenge.3",
+          "dimensionId": "challenge",
+          "prompt": "Karşılıklı atışmayı başlatan ilk takılmayı benim yapmam ilgimi çeker.",
+          "position": 2
+        }
+      ]
+    },
+    {
+      "id": "meetChallenge",
+      "label": "Şakacı meydan okumayı karşılama",
+      "meaning": "İstenmeyen direnci kırmayı değil, karşılıklı oyundan keyif almayı düşünün.",
+      "sources": [
+        "user-draft"
+      ],
+      "items": [
+        {
+          "id": "meetChallenge.1",
+          "dimensionId": "meetChallenge",
+          "prompt": "Partnerim oyun içinde bana takıldığında atışmayı yönlendirmek hoşuma gider.",
+          "position": 0
+        },
+        {
+          "id": "meetChallenge.2",
+          "dimensionId": "meetChallenge",
+          "prompt": "Partnerimin şakacı meydan okumasını oyunun bir parçası olarak karşılamak isterim.",
+          "position": 1
+        },
+        {
+          "id": "meetChallenge.3",
+          "dimensionId": "meetChallenge",
+          "prompt": "Kararları ortak alsak da bu takılmaya yanıt veren taraf olmak isterim.",
+          "position": 2
+        }
+      ]
+    },
+    {
+      "id": "giveCare",
+      "label": "Bakım ve rehberlik verme",
+      "meaning": "Bakım vermek tek başına karar yetkisi veya belirli bir rol adı gerektirmez.",
+      "sources": [
+        "AMORE",
+        "user-draft"
+      ],
+      "items": [
+        {
+          "id": "giveCare.1",
+          "dimensionId": "giveCare",
+          "prompt": "Etkileşimde bakım veren taraf olmak özellikle hoşuma gider.",
+          "position": 0
+        },
+        {
+          "id": "giveCare.2",
+          "dimensionId": "giveCare",
+          "prompt": "Partnerimin istediği rehberliği sunmak benim için başlı başına çekicidir.",
+          "position": 1
+        },
+        {
+          "id": "giveCare.3",
+          "dimensionId": "giveCare",
+          "prompt": "Kararları eşit paylaşsak da bakım veren taraf olmak isterim.",
+          "position": 2
+        }
+      ]
+    },
+    {
+      "id": "receiveCare",
+      "label": "Bakım ve destek alma",
+      "meaning": "Destek almak istemek tek başına yaş rolü anlamına gelmez.",
+      "sources": [
+        "AMORE"
+      ],
+      "items": [
+        {
+          "id": "receiveCare.1",
+          "dimensionId": "receiveCare",
+          "prompt": "Etkileşimde partnerimden bakım ve destek almak özellikle hoşuma gider.",
+          "position": 0
+        },
+        {
+          "id": "receiveCare.2",
+          "dimensionId": "receiveCare",
+          "prompt": "Karar yetkisini bırakmasam da partnerimin istediğim desteği sunması beni çeker.",
+          "position": 1
+        },
+        {
+          "id": "receiveCare.3",
+          "dimensionId": "receiveCare",
+          "prompt": "Yaş rolü olmadan da bakım alan taraf olmak isterim.",
+          "position": 2
+        }
+      ]
+    },
+    {
+      "id": "paternal",
+      "label": "Baba figürünü canlandırma",
+      "meaning": "İki yetişkin arasındaki rolü düşünün. Bu tercih cinsiyetinizi belirlemez.",
+      "sources": [
+        "user-draft"
+      ],
+      "items": [
+        {
+          "id": "paternal.1",
+          "dimensionId": "paternal",
+          "prompt": "İki yetişkin arasındaki canlandırmada baba figürünü üstlenmek bana çekici gelir.",
+          "position": 0
+        },
+        {
+          "id": "paternal.2",
+          "dimensionId": "paternal",
+          "prompt": "Bakım vermenin yanında özellikle bu baba figürü rolünü de isterim.",
+          "position": 1
+        },
+        {
+          "id": "paternal.3",
+          "dimensionId": "paternal",
+          "prompt": "Genel bir rehber rolü yerine bu figürün ilişkimizde anlam taşımasını isterim.",
+          "position": 2
+        }
+      ]
+    },
+    {
+      "id": "ageRole",
+      "label": "Yetişkinler arasında yaş rolü",
+      "meaning": "Bütün taraflar yetişkindir. Bakım ihtiyacı ile yaş rolünü ayrı düşünün.",
+      "sources": [
+        "user-draft"
+      ],
+      "items": [
+        {
+          "id": "ageRole.1",
+          "dimensionId": "ageRole",
+          "prompt": "Yetişkin partnerimle canlandırmada kendimi olduğumdan daha küçük yaşta temsil etmek isterim.",
+          "position": 0
+        },
+        {
+          "id": "ageRole.2",
+          "dimensionId": "ageRole",
+          "prompt": "İki seçenekte de ilgi göreceksem özellikle yaş rolü olan canlandırmayı seçmek isterim.",
+          "position": 1
+        },
+        {
+          "id": "ageRole.3",
+          "dimensionId": "ageRole",
+          "prompt": "Akışı kimin yönettiğinden ayrı olarak bu yetişkinler arası yaş rolü ilgimi çeker.",
+          "position": 2
+        }
+      ]
+    }
+  ],
+  "roles": [
+    {
+      "id": "Dominant",
+      "label": "Dominant",
+      "description": "Anlaşılan kapsamda kararları üstlenme.",
+      "dimensions": [
+        "giveAuthority"
+      ],
+      "target": true
+    },
+    {
+      "id": "Submissive",
+      "label": "Submissive",
+      "description": "Bazı kararları kendi isteğinizle partnere bırakma.",
+      "dimensions": [
+        "receiveAuthority"
+      ],
+      "target": true
+    },
+    {
+      "id": "Top",
+      "label": "Top",
+      "description": "Birlikte seçilen etkinliği uygulayan taraf olma.",
+      "dimensions": [
+        "giveAction"
+      ],
+      "target": true
+    },
+    {
+      "id": "Bottom",
+      "label": "Bottom",
+      "description": "Birlikte seçilen etkinliği alan taraf olma.",
+      "dimensions": [
+        "receiveAction"
+      ],
+      "target": true
+    },
+    {
+      "id": "Slave",
+      "label": "Slave",
+      "description": "Karar devrini sembolik aidiyetle birlikte isteme.",
+      "dimensions": [
+        "receiveAuthority",
+        "belonging"
+      ],
+      "target": true,
+      "joint": "Karar devri ile sembolik aidiyeti aynı ilişkide birlikte ister misiniz?"
+    },
+    {
+      "id": "Obedient",
+      "label": "Obedient",
+      "description": "Kararlaştırılan talimatı izlemekten keyif alma.",
+      "dimensions": [
+        "obedience"
+      ],
+      "target": true
+    },
+    {
+      "id": "Sadist",
+      "label": "Sadist",
+      "description": "Partnerin istediği acı duyumunu vermekten keyif alma.",
+      "dimensions": [
+        "givePain"
+      ],
+      "target": true
+    },
+    {
+      "id": "Rope Bunny",
+      "label": "Rope Bunny",
+      "description": "İp etkinliğinde bağlanan taraf olma.",
+      "dimensions": [
+        "receiveRope"
+      ],
+      "target": true
+    },
+    {
+      "id": "Degradee",
+      "label": "Degradee",
+      "description": "Anlaşılan küçük düşürülme temasını alan taraf olma.",
+      "dimensions": [
+        "receiveDegradation"
+      ],
+      "target": true
+    },
+    {
+      "id": "Brat",
+      "label": "Brat",
+      "description": "Karşılıklı oyunda şakacı meydan okumayı başlatma.",
+      "dimensions": [
+        "challenge"
+      ],
+      "target": true
+    },
+    {
+      "id": "Brat Tamer",
+      "label": "Brat Tamer",
+      "description": "Karşılıklı oyunda şakacı meydan okumayı karşılayıp yönlendirme.",
+      "dimensions": [
+        "meetChallenge"
+      ],
+      "target": true
+    },
+    {
+      "id": "Daddy Dom",
+      "label": "Daddy Dom",
+      "description": "Karar yetkisini, bakım vermeyi ve baba figürünü birlikte isteme.",
+      "dimensions": [
+        "giveAuthority",
+        "giveCare",
+        "paternal"
+      ],
+      "target": true,
+      "joint": "Kararları üstlenmeyi, bakım vermeyi ve baba figürünü aynı etkileşimde birlikte ister misiniz?"
+    },
+    {
+      "id": "Little",
+      "label": "Little",
+      "description": "İki yetişkin arasında daha küçük bir yaş rolünü benimseme.",
+      "dimensions": [
+        "ageRole"
+      ],
+      "target": true
+    },
+    {
+      "id": "Switch",
+      "label": "Switch",
+      "description": "Kararları üstlenme ve partnere bırakma arasında geçiş isteme.",
+      "dimensions": [
+        "giveAuthority",
+        "receiveAuthority"
+      ],
+      "target": false,
+      "joint": "Farklı zamanlarda veya partnerlerle kararları üstlenme ve bırakma arasında geçmek ister misiniz?"
+    },
+    {
+      "id": "Masochist",
+      "label": "Masochist",
+      "description": "Kendi seçtiğiniz acı duyumunu almaya ilgi.",
+      "dimensions": [
+        "receivePain"
+      ],
+      "target": false
+    },
+    {
+      "id": "Rigger",
+      "label": "Rigger",
+      "description": "İp etkinliğinde bağlayan taraf olma.",
+      "dimensions": [
+        "giveRope"
+      ],
+      "target": false
+    },
+    {
+      "id": "Degrader",
+      "label": "Degrader",
+      "description": "İstenen küçük düşürülme temasını uygulayan taraf olma.",
+      "dimensions": [
+        "giveDegradation"
+      ],
+      "target": false
+    },
+    {
+      "id": "Master / Owner",
+      "label": "Master / Owner",
+      "description": "Karar yetkisiyle partnerin seçtiği sembolik aidiyeti birlikte isteme.",
+      "dimensions": [
+        "giveAuthority",
+        "ownership"
+      ],
+      "target": false,
+      "joint": "Kararları üstlenmeyi ve partnerinizin size sembolik aidiyetini aynı ilişkide birlikte ister misiniz?"
+    },
+    {
+      "id": "Caregiver",
+      "label": "Caregiver",
+      "description": "Belirli bir yetki veya baba figürü gerekmeksizin bakım verme.",
+      "dimensions": [
+        "giveCare"
+      ],
+      "target": false
+    }
+  ],
+  "optionalMotives": {
+    "scored": false,
+    "multiple": true,
+    "options": [
+      {
+        "id": "ownPower",
+        "label": "Kendi gücümü hissetmek"
+      },
+      {
+        "id": "partnerPower",
+        "label": "Partnerimin gücünü hissetmek"
+      },
+      {
+        "id": "giveCare",
+        "label": "Partnerime bakım ve şefkat vermek"
+      },
+      {
+        "id": "receiveCare",
+        "label": "Bakım ve şefkat görmek"
+      },
+      {
+        "id": "relief",
+        "label": "Rahatlamak"
+      },
+      {
+        "id": "closeness",
+        "label": "Partnerime yakınlık hissetmek"
+      }
+    ]
+  }
+}

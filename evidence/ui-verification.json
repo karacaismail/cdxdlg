@@ -1,0 +1,142 @@
+{
+  "version": "role-discovery/0.3.0",
+  "date": "2026-12-11",
+  "os": "macOS 26.5.1",
+  "command": "npm run verify; npm run verify:core; targeted browser rerun",
+  "cwd": "outputs",
+  "tools": {
+    "node": "24.21.0",
+    "typescript": "5.9.3",
+    "biome": "2.3.8",
+    "esbuild": "0.27.0",
+    "playwright": "1.65.1"
+  },
+  "core": {
+    "status": "pass",
+    "total_tests": 44,
+    "legacy_v1_tests": 18,
+    "legacy_binary_profiles": 8192,
+    "current_model_tests": 21,
+    "numeric_triples_per_dimension": 125,
+    "journey_tests": 5
+  },
+  "browser_tests": {
+    "status": "pass",
+    "total_tests": 54,
+    "chrome": {
+      "version": "158.0.8127.109",
+      "tests": 27
+    },
+    "webkit": {
+      "revision": "2388",
+      "tests": 27,
+      "is_safari": false
+    }
+  },
+  "safari": {
+    "version": "26.5",
+    "status": "not_run",
+    "scope": [],
+    "input": "desktop mouse",
+    "viewport_css": null,
+    "note": "Previous v2 smoke test is historical, not v3 verification."
+  },
+  "viewports_css": [
+    [
+      320,
+      740
+    ],
+    [
+      360,
+      800
+    ],
+    [
+      375,
+      812
+    ],
+    [
+      390,
+      844
+    ],
+    [
+      844,
+      390
+    ],
+    [
+      768,
+      1024
+    ],
+    [
+      1440,
+      900
+    ]
+  ],
+  "boundary_widths_css": [
+    367,
+    368,
+    369,
+    895,
+    896,
+    897
+  ],
+  "root_font_sizes_px": [
+    12,
+    32
+  ],
+  "constrained_label_width_css": 180,
+  "privacy": {
+    "external_http_requests": "none observed in tested form flow",
+    "localStorage": "empty",
+    "sessionStorage": "empty",
+    "answers": "memory only"
+  },
+  "independent_review": {
+    "status": "pending",
+    "scope": "UI 0.4 journey changes",
+    "commands_run_by_reviewer": false
+  },
+  "not_run": [
+    "real phone/tablet",
+    "real screen reader",
+    "v4 actual Safari and full Safari matrix",
+    "Firefox (not requested)",
+    "pixel baseline/diff comparison",
+    "remote CI",
+    "Turkish psychometric validation",
+    "real reader study"
+  ],
+  "not_applicable": [
+    "conditional device-specific bundles: one shared offline asset"
+  ],
+  "artifact": {
+    "file": "form.html",
+    "bytes": 124519,
+    "budget_bytes": 150000,
+    "sha256": "ab01dd34763dbea73d3f321395ef2231c694b6a545c604ef224ce35a4ed69451"
+  },
+  "question_bank": {
+    "file": "soru-bankasi.json",
+    "dimensions": 19,
+    "items": 57,
+    "target_roles": 13,
+    "additional_role_options": 6,
+    "validated_scale": false,
+    "optional_motive_choices": 6,
+    "motives_scored": false
+  },
+  "screenshots": [
+    "v4-chrome-1440-journey.png",
+    "v4-chrome-320-journey.png",
+    "v4-webkit-1440-journey.png",
+    "v4-webkit-320-journey.png"
+  ],
+  "followup": {
+    "command": "npm run test:ui -- -g \"journey progresses\"",
+    "status": "pass",
+    "tests": 2,
+    "included_in_54": true
+  },
+  "ui_version": "0.4.0",
+  "overall_status": "pass",
+  "execution_note": "Full run: 44 core pass, 52 UI pass and 2 test-selector errors. Selector fixed; same 2 UI cases passed on rerun. App code unchanged after full run."
+}

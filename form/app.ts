@@ -1,0 +1,988 @@
+import type {
+  DiscoveryEvent,
+  DiscoverySnapshot,
+  ItemResponse,
+} from "../dedect.ts";
+import { DiscoveryEngine } from "../dedect.ts";
+import type { AxisStatus, IdentityResponse } from "../discovery-engine.ts";
+import type { DiscoveryItem } from "../role-model.ts";
+import {
+  DIMENSIONS,
+  DISCOVERY_ROLES,
+  DISCOVERY_VERSION,
+  MOTIVES,
+} from "../role-model.ts";
+
+import { journeyProgress } from "./journey.ts";
+
+const engine = new DiscoveryEngine();
+const root = document.querySelector<HTMLElement>("#app");
+if (!root) throw new Error("Form kökü bulunamadı.");
+const app: HTMLElement = root;
+let editing: string | null = null;
+let resetPending = false;
+let observer: ResizeObserver | null = null;
+const itemMap = new Map(
+  DIMENSIONS.flatMap((d) => d.items.map((i) => [i.id, i] as const)),
+);
+const ratingText = ["Hiç", "Biraz", "Orta", "Oldukça", "Çok"];
+const statuses: Record<AxisStatus, string> = {
+  high: "Belirgin ilgi",
+  low: "İlgi düşük",
+  explore: "Keşfe açık",
+  varies: "Bağlama göre değişiyor",
+  insufficient: "Yeterli veri yok",
+  excluded: "Öneri kapalı",
+};
+function node<K extends keyof HTMLElementTagNameMap>(
+  tag: K,
+  className = "",
+  text = "",
+): HTMLElementTagNameMap[K] {
+  const el = document.createElement(tag);
+  if (className) el.className = className;
+  if (text) el.textContent = text;
+  return el;
+}
+function button(
+  text: string,
+  className: string,
+  action: () => void,
+): HTMLButtonElement {
+  const el = node("button", className, text);
+  el.type = "button";
+  el.tabIndex = 0;
+  el.addEventListener("click", (event) => {
+    if (event.detail <= 1) action();
+  });
+  return el;
+}
+function focus(id: string): void {
+  const target = document.getElementById(id);
+  if (!target) return;
+  target.focus({ preventScroll: true });
+  const rect = target.getBoundingClientRect();
+  if (rect.top < 0 || rect.bottom > innerHeight)
+    target.scrollIntoView({ block: "nearest", behavior: "auto" });
+}
+function apply(event: DiscoveryEvent, target = "question-title"): void {
+  try {
+    const state = engine.dispatch(event);
+    editing = null;
+    resetPending = false;
+    render(state);
+    focus(target);
+    const live = document.getElementById("announcement");
+    if (live)
+      live.textContent =
+        state.eligible === false
+          ? "Form durduruldu. İki bağlamdaki yanıtlar silindi."
+          : state.status === "gate"
+            ? "Yanıtlar silindi. Yeniden başlamak için giriş sorusunu yanıtlayın."
+            : state.status === "frame"
+              ? "Giriş yanıtınız alındı. Bağlam seçimini yapabilirsiniz."
+              : event.type === "frame"
+                ? "Bağlam değişti. Bu bağlamın yanıtları ve sonucu açıldı."
+                : event.type === "identity"
+                  ? "Seçtiğiniz rol adı güncellendi."
+                  : event.type === "motive"
+                    ? "Tercihinizin nedenleri güncellendi. Rol sonucu değişmedi."
+                    : state.next
+                      ? "Yanıtınız alındı. Sorular ve sonuç güncellendi."
+                      : "Bu turdaki sorular bitti. Eksik verileri ve sonucu inceleyebilirsiniz.";
+  } catch (error: unknown) {
+    const alert = document.getElementById("error");
+    if (alert)
+      alert.textContent =
+        error instanceof Error ? error.message : "İşlem tamamlanamadı.";
+  }
+}
+function responseLabel(value: ItemResponse | undefined): string {
+  return value === undefined
+    ? "Yanıt yok"
+    : value === "unsure"
+      ? "Emin değilim"
+      : value === "skip"
+        ? "Yanıtlamak istemiyorum"
+        : `${value} · ${ratingText[value]}`;
+}
+function pressed(control: HTMLButtonElement, on: boolean): void {
+  control.setAttribute("aria-pressed", String(on));
+}
+function answerGroup(
+  item: DiscoveryItem,
+  state: DiscoverySnapshot,
+): HTMLElement {
+  const group = node("div", "answers rating-answers");
+  group.setAttribute("role", "group");
+  group.setAttribute("aria-label", "Bu ifade size ne kadar çekici geliyor?");
+  for (const value of [0, 1, 2, 3, 4, "unsure", "skip"] as const) {
+    const control = button(
+      responseLabel(value),
+      value === "unsure" || value === "skip"
+        ? "answer answer-unsure"
+        : "answer",
+      () => {
+        const returnTo = editing ? `edit-${item.id}` : "question-title";
+        apply({ type: "answer", itemId: item.id, value }, returnTo);
+      },
+    );
+    control.dataset.rating = String(value);
+    pressed(control, state.answers[item.id] === value);
+    group.append(control);
+  }
+  return group;
+}
+function frameControls(state: DiscoverySnapshot): HTMLElement {
+  const group = node("div", "choice-row");
+  group.setAttribute("role", "group");
+  group.setAttribute("aria-label", "Yanıt bağlamı");
+  for (const [value, text] of [
+    ["real", "Gerçekte istediğim"],
+    ["fantasy", "Yalnız hayalimde"],
+  ] as const) {
+    const control = button(text, "answer", () =>
+      apply({ type: "frame", value }),
+    );
+    control.dataset.frame = value;
+    pressed(control, state.frame === value);
+    group.append(control);
+  }
+  return group;
+}
+function question(state: DiscoverySnapshot): HTMLElement {
+  const section = node("section", "question");
+  section.id = "question";
+  section.setAttribute("aria-labelledby", "question-title");
+  const title = node("h2", "question-title");
+  title.id = "question-title";
+  title.tabIndex = -1;
+  if (state.status === "gate") {
+    title.textContent =
+      "18 yaşını doldurdunuz mu? Form yalnız yetişkinler arasındaki gönüllü tercihleriniz için mi?";
+    section.append(
+      title,
+      node(
+        "p",
+        "question-help",
+        "Bu formdaki yanıtınız, gelecekteki bir etkinlik için izin oluşturmaz.",
+      ),
+    );
+    const group = node("div", "answers");
+    for (const [value, label] of [
+      [true, "Evet, bu koşulları karşılıyorum"],
+      [false, "Hayır"],
+    ] as const) {
+      const control = button(
+        label,
+        value ? "answer answer-yes" : "answer",
+        () => apply({ type: "eligibility", value }),
+      );
+      control.dataset.eligibility = String(value);
+      group.append(control);
+    }
+    section.append(group);
+    if (state.eligible === false)
+      section.append(
+        node(
+          "p",
+          "question-help",
+          "Form durduruldu. Tercih yanıtları silindi.",
+        ),
+      );
+    return section;
+  }
+  if (state.status === "frame") {
+    title.textContent = "Bu turda hangi isteğinizi inceleyelim?";
+    section.append(
+      title,
+      node(
+        "p",
+        "question-help",
+        "Hayal ile gerçek isteğin yanıtları ayrı tutulur. Sonradan geçiş yapabilirsiniz.",
+      ),
+      frameControls(state),
+    );
+    return section;
+  }
+  const item = editing
+    ? itemMap.get(editing)
+    : state.next?.kind === "item"
+      ? state.next.item
+      : undefined;
+  if (item) {
+    const dimension = DIMENSIONS.find((d) => d.id === item.dimensionId);
+    section.dataset.item = item.id;
+    section.append(
+      node("p", "eyebrow", `${dimension?.label} · ${item.position + 1}. ifade`),
+    );
+    title.textContent = item.prompt;
+    section.append(
+      title,
+      node("p", "question-help", dimension?.meaning ?? ""),
+      node("p", "caption", "Bu ifade size ne kadar çekici geliyor?"),
+      answerGroup(item, state),
+    );
+    if (editing) {
+      section.dataset.editing = "true";
+      const cancel = button("Düzenlemeyi kapat", "text-button", () => {
+        const id = editing;
+        editing = null;
+        render(engine.snapshot());
+        if (id) focus(`edit-${id}`);
+      });
+      cancel.id = "cancel-edit";
+      const actions = node("div", "editor-actions");
+      actions.append(cancel);
+      if (state.answers[item.id] !== undefined)
+        actions.append(
+          button("Bu yanıtı temizle", "text-button", () => {
+            apply({ type: "clear_answer", itemId: item.id }, `edit-${item.id}`);
+          }),
+        );
+      section.append(actions);
+    } else
+      section.append(
+        button("Bu konuya dayanan önerileri kapat", "text-button", () => {
+          apply({
+            type: "exclude",
+            dimensionId: item.dimensionId,
+            value: true,
+          });
+        }),
+      );
+    return section;
+  }
+  if (state.next?.kind === "joint") {
+    const next = state.next;
+    section.dataset.joint = next.roleId;
+    title.textContent = next.prompt;
+    section.append(
+      node("p", "eyebrow", "Birlikte istenen tercihler"),
+      title,
+      node(
+        "p",
+        "question-help",
+        "Ayrı ilgilerin aynı bağlamda birleştiğini varsaymıyoruz.",
+      ),
+    );
+    const group = node("div", "answers");
+    for (const [value, label] of [
+      ["yes", "Evet"],
+      ["no", "Hayır"],
+      ["unsure", "Emin değilim"],
+    ] as const)
+      group.append(
+        button(label, "answer", () =>
+          apply({ type: "joint", roleId: next.roleId, value }),
+        ),
+      );
+    section.append(group);
+    return section;
+  }
+  if (state.next?.kind === "clarify") {
+    const next = state.next;
+    section.dataset.clarify = next.dimensionId;
+    title.textContent = next.prompt;
+    section.append(
+      node(
+        "p",
+        "eyebrow",
+        DIMENSIONS.find((d) => d.id === next.dimensionId)?.label,
+      ),
+      title,
+      node(
+        "p",
+        "question-help",
+        "Farklı yanıtlar hata sayılmaz. Açıklamanız önceki puanları değiştirmez.",
+      ),
+    );
+    const group = node("div", "answers");
+    for (const [value, label] of [
+      ["scenario", "Etkinlik veya koşul değişiyor"],
+      ["partner", "Partner veya dönem değişiyor"],
+      ["meaning", "İfadeleri farklı anlamlarda okudum"],
+      ["unsure", "Henüz bilmiyorum"],
+    ] as const)
+      group.append(
+        button(label, "answer", () =>
+          apply({ type: "clarify", dimensionId: next.dimensionId, value }),
+        ),
+      );
+    section.append(group);
+    return section;
+  }
+  title.textContent = "Bu turdaki sorular bitti";
+  section.append(
+    title,
+    node(
+      "p",
+      "question-help",
+      state.axes.some((a) => a.status === "insufficient")
+        ? "Bazı konularda veri eksik. İsterseniz yanıtlarınızı değiştirebilirsiniz."
+        : "Tercihlerinizi ve önerilen rol adlarını inceleyebilirsiniz.",
+    ),
+    button("Sonucu inceleyin", "answer answer-yes", () =>
+      focus("result-title"),
+    ),
+  );
+  return section;
+}
+function scrollLabel(text: string): HTMLElement {
+  const scroll = node("div", "primary-scroll");
+  scroll.append(node("h3", "role-name", text));
+  scroll.addEventListener("keydown", (event) => {
+    if (
+      event.target !== scroll ||
+      event.altKey ||
+      event.ctrlKey ||
+      event.metaKey ||
+      event.shiftKey ||
+      scroll.scrollWidth <= scroll.clientWidth
+    )
+      return;
+    if (event.key === "ArrowLeft" || event.key === "ArrowRight") {
+      event.preventDefault();
+      scroll.scrollBy({
+        left: (event.key === "ArrowRight" ? 1 : -1) * scroll.clientWidth,
+        behavior: "auto",
+      });
+    }
+  });
+  return scroll;
+}
+function results(state: DiscoverySnapshot, openKeys: Set<string>): HTMLElement {
+  const section = node("aside", "result");
+  section.id = "result";
+  section.setAttribute("aria-labelledby", "result-title");
+  const title = node("h2", "result-title", "Tercihleriniz ve rol adları");
+  title.id = "result-title";
+  title.tabIndex = -1;
+  section.append(
+    node(
+      "p",
+      "eyebrow",
+      state.frame === "fantasy"
+        ? "YALNIZ HAYAL BAĞLAMI"
+        : "GERÇEK İSTEK BAĞLAMI",
+    ),
+    title,
+  );
+  if (!state.frame) {
+    section.append(
+      node(
+        "p",
+        "result-summary",
+        "Yanıt verdikçe desteklenen tercihler burada görünecek.",
+      ),
+    );
+    return section;
+  }
+  section.append(
+    node(
+      "p",
+      "result-summary",
+      `${state.assessedCount} konu değerlendirildi. Toplam ${DIMENSIONS.length} konu var.`,
+    ),
+    node(
+      "p",
+      "caption",
+      "Öneri, kişisel kimliğiniz değildir. Hangi adı kullanacağınıza siz karar verirsiniz.",
+    ),
+  );
+  const adopted = node("div", "adopted");
+  adopted.id = "adopted";
+  adopted.append(node("h3", "", "Kendiniz için seçtiğiniz adlar"));
+  adopted.append(
+    node(
+      "p",
+      "",
+      state.adopted.length
+        ? state.adopted
+            .map((id) => (id === "Little" ? state.alias : id))
+            .join(", ")
+        : "Henüz bir rol adı seçmediniz.",
+    ),
+  );
+  section.append(adopted);
+  if (!state.supported.length)
+    section.append(
+      node(
+        "p",
+        "result-note",
+        state.status === "review"
+          ? "Bu yanıtlarla güçlü bir rol önerisi oluşmadı. Eksik veya değişen tercihleri aşağıda görebilirsiniz."
+          : "Henüz yeterli ortak kanıt yok. Tek bir yanıtla rol önermiyoruz.",
+      ),
+    );
+  for (const id of state.supported) {
+    const role = DISCOVERY_ROLES.find((r) => r.id === id);
+    if (!role) continue;
+    const card = node("article", "role-entry");
+    card.dataset.role = id;
+    card.append(
+      scrollLabel(id === "Little" ? state.alias : role.label),
+      node("p", "", role.description),
+    );
+    if (!role.target)
+      card.append(node("p", "caption", "İlk 13 rolün dışındaki ek seçenek."));
+    const evidence = node(
+      "p",
+      "caption",
+      `Dayanak: ${role.dimensions.map((d) => DIMENSIONS.find((a) => a.id === d)?.label).join(", ")}.`,
+    );
+    card.append(evidence);
+    if (
+      role.dimensions.some(
+        (d) => state.axes.find((a) => a.id === d)?.nearBoundary,
+      )
+    )
+      card.append(
+        node(
+          "p",
+          "caption",
+          "Sonuç eşik sınırına yakın. Bir basamaklık yanıt değişimi sonucu etkileyebilir.",
+        ),
+      );
+    const choices = node("div", "identity-choices");
+    choices.setAttribute("role", "group");
+    choices.setAttribute(
+      "aria-label",
+      `${role.label} adı hakkındaki seçiminiz`,
+    );
+    const entries: [IdentityResponse, string][] = [
+      ["adopt", "Bu adı seçiyorum"],
+      ["description", "Tarif uyuyor, adı kullanmıyorum"],
+      ["reject", "Bu ad bana uymuyor"],
+      ["undecided", "Henüz karar vermedim"],
+    ];
+    for (const [value, label] of entries) {
+      const control = button(label, "answer", () =>
+        apply({ type: "identity", roleId: id, value }, "result-title"),
+      );
+      control.dataset.identity = value;
+      control.setAttribute("aria-label", `${role.label}: ${label}`);
+      pressed(control, state.identity[id] === value);
+      choices.append(control);
+    }
+    card.append(choices);
+    if (id === "Little" && state.identity.Little === "adopt") {
+      const aliases = node("div", "choice-row");
+      for (const value of ["Little", "little girl"] as const) {
+        const control = button(value, "answer", () =>
+          apply({ type: "alias", value }, "result-title"),
+        );
+        pressed(control, state.alias === value);
+        aliases.append(control);
+      }
+      card.append(
+        node(
+          "p",
+          "caption",
+          "İsterseniz kullandığınız adı seçin. Cinsiyet çıkarımı yapılmaz.",
+        ),
+        aliases,
+      );
+    }
+    const motives = node("details", "explanation");
+    const key = `motives-${DISCOVERY_ROLES.indexOf(role)}`;
+    motives.dataset.key = key;
+    motives.open = openKeys.has(key);
+    motives.dataset.motives = id;
+    motives.append(
+      node("summary", "", "Bu tercih neden çekici geliyor?"),
+      node(
+        "p",
+        "caption",
+        "Bu bölüm isteğe bağlıdır. Birden fazla neden seçebilirsiniz.",
+      ),
+      node(
+        "p",
+        "caption",
+        "Liste bütün nedenleri kapsamaz. Seçimleriniz rol sonucunu değiştirmez.",
+      ),
+    );
+    const motiveChoices = node("div", "identity-choices");
+    motiveChoices.setAttribute("role", "group");
+    motiveChoices.setAttribute(
+      "aria-label",
+      `${role.label} tercihinin nedenleri`,
+    );
+    for (const motive of MOTIVES) {
+      const controlId = `${key}-${motive.id}`;
+      const selected = state.motives[id]?.includes(motive.id) ?? false;
+      const control = button(motive.label, "answer", () =>
+        apply(
+          {
+            type: "motive",
+            roleId: id,
+            motiveId: motive.id,
+            selected: !selected,
+          },
+          controlId,
+        ),
+      );
+      control.id = controlId;
+      control.dataset.motive = motive.id;
+      pressed(control, selected);
+      motiveChoices.append(control);
+    }
+    motives.append(motiveChoices);
+    card.append(motives);
+    section.append(card);
+  }
+  const pending = state.roles.filter((r) => r.status === "needs_confirmation");
+  if (pending.length)
+    section.append(
+      node(
+        "p",
+        "result-note",
+        `Birleşim onayı bekleniyor: ${pending.map((r) => r.id).join(", ")}.`,
+      ),
+    );
+  if (state.roles.some((r) => r.status === "context"))
+    section.append(
+      node(
+        "p",
+        "result-note",
+        "Bazı yanıtlar bağlama göre değişiyor. Sistem bu farkları ortalamayla gizlemiyor.",
+      ),
+    );
+  section.append(
+    node(
+      "p",
+      "result-note caption",
+      "Bu adlardan hiçbirini seçmek zorunda değilsiniz. Tercihiniz listede bulunmayabilir.",
+    ),
+  );
+  return section;
+}
+function topicDetails(
+  state: DiscoverySnapshot,
+  openKeys: Set<string>,
+): HTMLElement {
+  const section = node("section", "history");
+  section.id = "history";
+  section.append(
+    node("h2", "", "Bütün konular ve yanıtlarınız"),
+    node(
+      "p",
+      "secondary",
+      "Konuyu açarak yanıtları inceleyebilir veya değiştirebilirsiniz.",
+    ),
+  );
+  for (const dimension of DIMENSIONS) {
+    const axis = state.axes.find((a) => a.id === dimension.id);
+    if (!axis) continue;
+    const details = node("details", "topic");
+    details.dataset.topic = dimension.id;
+    details.dataset.key = dimension.id;
+    details.open = openKeys.has(dimension.id);
+    const summary = node("summary", "topic-summary");
+    summary.append(
+      node("span", "", dimension.label),
+      node(
+        "span",
+        "caption",
+        `${statuses[axis.status]} · ${axis.numericCount}/3 sayısal yanıt`,
+      ),
+    );
+    details.append(summary, node("p", "caption", dimension.meaning));
+    if (axis.status === "insufficient" && axis.numericCount > 0)
+      details.append(
+        node(
+          "p",
+          "caption",
+          "Eksik yanıtlar sonucu değiştirebilir. Bu konu henüz kesinleşmedi.",
+        ),
+      );
+    if (axis.status === "varies") {
+      details.append(
+        node(
+          "p",
+          "caption",
+          "Yanıtlar arasında en az 3 basamak fark var. Bu farkı açıklamak isteyebilirsiniz.",
+        ),
+      );
+      const clarification = node("div", "answers");
+      clarification.setAttribute("role", "group");
+      clarification.setAttribute("aria-label", "Yanıt farkının nedeni");
+      for (const [value, label] of [
+        ["scenario", "Etkinlik veya koşul değişiyor"],
+        ["partner", "Partner veya dönem değişiyor"],
+        ["meaning", "İfadeleri farklı anlamlarda okudum"],
+        ["unsure", "Henüz bilmiyorum"],
+      ] as const) {
+        const control = button(label, "answer", () =>
+          apply(
+            { type: "clarify", dimensionId: dimension.id, value },
+            `clarify-${dimension.id}-${value}`,
+          ),
+        );
+        control.id = `clarify-${dimension.id}-${value}`;
+        pressed(control, state.clarification[dimension.id] === value);
+        clarification.append(control);
+      }
+      details.append(
+        clarification,
+        node("p", "caption", "Bu açıklama yanıt puanlarını değiştirmez."),
+      );
+    }
+    const list = node("ol", "item-list");
+    for (const item of dimension.items) {
+      const li = node("li", "history-entry");
+      li.append(
+        node("p", "history-prompt", item.prompt),
+        node(
+          "p",
+          "history-answer",
+          state.omitted.includes(item.id)
+            ? "Sonucu değiştirmediği için sorulmadı."
+            : responseLabel(state.answers[item.id]),
+        ),
+      );
+      const edit = button(
+        state.answers[item.id] === undefined ? "Yanıtla" : "Değiştir",
+        "text-button",
+        () => {
+          editing = item.id;
+          render(engine.snapshot());
+          focus("question-title");
+        },
+      );
+      edit.dataset.edit = item.id;
+      edit.id = `edit-${item.id}`;
+      edit.setAttribute(
+        "aria-label",
+        `${edit.textContent}: ${dimension.label}, ${item.position + 1}. yanıt`,
+      );
+      edit.disabled = axis.status === "excluded";
+      li.append(edit);
+      list.append(li);
+    }
+    details.append(list);
+    const exclude = button(
+      axis.status === "excluded"
+        ? "Bu konunun önerilerini aç"
+        : "Bu konunun önerilerini kapat",
+      "text-button",
+      () => {
+        apply(
+          {
+            type: "exclude",
+            dimensionId: dimension.id,
+            value: axis.status !== "excluded",
+          },
+          `topic-control-${dimension.id}`,
+        );
+      },
+    );
+    exclude.id = `topic-control-${dimension.id}`;
+    details.append(exclude);
+    const extra = node("details", "optional");
+    extra.dataset.key = `extra-${dimension.id}`;
+    extra.open = openKeys.has(`extra-${dimension.id}`);
+    extra.append(
+      node("summary", "", "İsterseniz deneyim bilgisi ekleyin"),
+      node("p", "caption", "Denememiş olmak ilgi puanınızı düşürmez."),
+    );
+    const choices = node("div", "answers");
+    for (const [value, label] of [
+      ["not_tried", "Daha önce denemedim"],
+      ["tried", "Daha önce denedim"],
+      ["prefer_not", "Belirtmek istemiyorum"],
+    ] as const) {
+      const control = button(label, "answer", () =>
+        apply(
+          { type: "experience", dimensionId: dimension.id, value },
+          `experience-${dimension.id}-${value}`,
+        ),
+      );
+      control.id = `experience-${dimension.id}-${value}`;
+      pressed(control, state.experience[dimension.id] === value);
+      choices.append(control);
+    }
+    extra.append(choices);
+    details.append(extra);
+    section.append(details);
+  }
+  const combined = node("details", "topic");
+  combined.dataset.key = "combined";
+  combined.open = openKeys.has("combined");
+  combined.append(node("summary", "", "Birleşim yanıtlarını inceleyin"));
+  for (const role of DISCOVERY_ROLES.filter((r) => r.joint)) {
+    const canAnswer = role.dimensions.every(
+      (d) => state.axes.find((a) => a.id === d)?.status === "high",
+    );
+    combined.append(node("p", "", role.joint));
+    const choices = node("div", "answers");
+    choices.setAttribute("role", "group");
+    choices.setAttribute("aria-label", `${role.label} birleşim onayı`);
+    for (const [value, label] of [
+      ["yes", "Evet"],
+      ["no", "Hayır"],
+      ["unsure", "Emin değilim"],
+    ] as const) {
+      const control = button(label, "answer", () =>
+        apply({ type: "joint", roleId: role.id, value }, "result-title"),
+      );
+      control.disabled = !canAnswer;
+      pressed(control, state.joint[role.id] === value);
+      choices.append(control);
+    }
+    combined.append(choices);
+    if (!canAnswer)
+      combined.append(
+        node(
+          "p",
+          "caption",
+          "Bu birleşimin tüm konularında belirgin ilgi henüz desteklenmedi.",
+        ),
+      );
+  }
+  section.append(combined);
+  return section;
+}
+function journey(state: DiscoverySnapshot, openKeys: Set<string>): HTMLElement {
+  const progress = journeyProgress(state);
+  const section = node("section", "journey");
+  section.id = "journey";
+  section.setAttribute("aria-labelledby", "journey-title");
+  const heading = node("div", "journey-heading");
+  const title = node("h2", "", "Keşif günlüğünüz");
+  title.id = "journey-title";
+  heading.append(
+    title,
+    node("p", "journey-count", `${progress.handled} / ${progress.total} ifade`),
+  );
+  const meter = node("div", "journey-track");
+  meter.id = "journey-meter";
+  meter.setAttribute("role", "progressbar");
+  meter.setAttribute("aria-label", "Ele alınan ifadeler");
+  meter.setAttribute("aria-valuemin", "0");
+  meter.setAttribute("aria-valuemax", String(progress.total));
+  meter.setAttribute("aria-valuenow", String(progress.handled));
+  meter.setAttribute(
+    "aria-valuetext",
+    `${progress.total} ifadenin ${progress.handled} tanesi ele alındı. Bu, rol doğruluğu değildir.`,
+  );
+  const fill = node("span", "journey-fill");
+  fill.style.setProperty("--journey-progress", `${progress.percent}%`);
+  meter.append(fill);
+  const note = node(
+    "p",
+    "journey-note",
+    progress.complete
+      ? "Yanıt turunuz tamamlandı. Sonucu ve eksik bilgileri inceleyebilirsiniz."
+      : progress.pending === "joint"
+        ? "İfade turu bitti. Birlikte istediğiniz tercihleri netleştirebilirsiniz."
+        : progress.pending === "clarify"
+          ? "İfade turu bitti. Değişen yanıtlarınız için bir açıklama seçebilirsiniz."
+          : "Acele etmeniz gerekmiyor. Her yanıt keşfin bir parçası.",
+  );
+  note.id = "journey-note";
+  const details = node("details", "journey-milestones");
+  details.dataset.key = "journey";
+  details.open = openKeys.has("journey");
+  details.append(
+    node(
+      "summary",
+      "",
+      `Keşif rozetleri: ${progress.milestones.filter((m) => m.earned).length} / 4`,
+    ),
+    node(
+      "p",
+      "caption",
+      "Yanıtladığınız, atlanan ve kapattığınız ifadeler sayılır. Belirsiz yanıtlar da eşit yer tutar.",
+    ),
+    node(
+      "p",
+      "caption",
+      "Rozetler bu bağlamdaki ilerlemeyi gösterir. Rolünüzü veya değerinizi ölçmez.",
+    ),
+  );
+  const list = node("ol", "journey-badges");
+  for (const [index, milestone] of progress.milestones.entries()) {
+    const item = node("li", "journey-badge");
+    item.dataset.milestone = milestone.id;
+    item.dataset.earned = String(milestone.earned);
+    const seal = node("span", "journey-seal", String(index + 1));
+    seal.setAttribute("aria-hidden", "true");
+    const copy = node("div", "");
+    copy.append(
+      node("h3", "", milestone.label),
+      node("p", "caption", milestone.detail),
+      node("p", "journey-state", milestone.earned ? "Tamamlandı" : "Sırada"),
+    );
+    item.append(seal, copy);
+    list.append(item);
+  }
+  details.append(list);
+  section.append(heading, meter, note, details);
+  return section;
+}
+function render(state: DiscoverySnapshot): void {
+  const openKeys = new Set(
+    [
+      ...app.querySelectorAll<HTMLDetailsElement>("details[open][data-key]"),
+    ].map((d) => d.dataset.key ?? ""),
+  );
+  const header = node("header", "masthead");
+  header.append(
+    node("p", "brand", "CDXDLG"),
+    node("p", "privacy", "Yanıtlar yalnız bu sayfada tutulur."),
+  );
+  const intro = node("div", "intro");
+  intro.append(
+    node("p", "eyebrow", "YETİŞKİNLER İÇİN DDLG KEŞFİ"),
+    node("h1", "", "Kendi ritminizde keşfedin"),
+    node(
+      "p",
+      "lead",
+      "Bakım ve güven temalı bir keşif günlüğü. Tercihlerinizi tanıyın, size uyan adı kendiniz seçin.",
+    ),
+    node(
+      "p",
+      "caption",
+      "Bu sürüm bir araştırma taslağıdır. Soruların Türkçe geçerliği henüz sınanmadı.",
+    ),
+  );
+  const body = node("main");
+  if (state.frame) {
+    const toolbar = node("div", "toolbar");
+    toolbar.append(
+      frameControls(state),
+      node(
+        "p",
+        "caption",
+        "Bu dönem için aynı ilişkiyi veya durumu düşünün. Diğer bağlama geçmek yanıtları silmez.",
+      ),
+      node(
+        "p",
+        "session-status",
+        `${state.answeredCount} ifade yanıtlandı. Havuzda ${state.totalItems} ifade var.`,
+      ),
+    );
+    body.append(toolbar, journey(state, openKeys));
+  }
+  const workspace = node("div", "workspace");
+  workspace.append(question(state), results(state, openKeys));
+  body.append(workspace);
+  if (state.frame) {
+    const method = node("details", "method");
+    method.dataset.key = "method";
+    method.open = openKeys.has("method");
+    method.append(
+      node("summary", "", "Sorular neden azalıyor?"),
+      node(
+        "p",
+        "",
+        "Motor, yalnız sonucu değiştiremeyecek soruları atlar. Emin olmadığınız yanıtları düşük puan saymaz.",
+      ),
+      node(
+        "p",
+        "caption",
+        `Bu bağlamda ${state.omitted.length} ifade bu kuralla atlandı.`,
+      ),
+    );
+    const toggle = button(
+      state.mode === "adaptive"
+        ? `${state.totalItems} ifadenin tamamını göster`
+        : "Yalnız gerekli soruları göster",
+      "text-button",
+      () => {
+        apply({
+          type: "mode",
+          value: state.mode === "adaptive" ? "full" : "adaptive",
+        });
+      },
+    );
+    toggle.id = "question-mode";
+    method.append(toggle);
+    body.append(method, topicDetails(state, openKeys));
+  }
+  const footer = node("footer", "footer");
+  footer.append(
+    node(
+      "p",
+      "caption",
+      "Sayfayı yenilerseniz veya kapatırsanız yanıtlar silinir.",
+    ),
+    node("p", "caption", "Arayüz sürümü 0.4"),
+  );
+  footer.dataset.version = DISCOVERY_VERSION;
+  if (state.eligible !== null) {
+    const reset = button(
+      resetPending ? "Vazgeç" : "Yeniden başla",
+      "text-button danger",
+      () => {
+        resetPending = !resetPending;
+        render(engine.snapshot());
+        focus(resetPending ? "confirm-reset" : "reset");
+      },
+    );
+    reset.id = "reset";
+    footer.append(reset);
+    if (resetPending) {
+      const confirm = button(
+        "İki bağlamdaki yanıtları sil ve başla",
+        "answer",
+        () => apply({ type: "reset" }),
+      );
+      confirm.id = "confirm-reset";
+      footer.append(confirm);
+    }
+    const withdraw = button(
+      "Onayı kaldır ve yanıtları sil",
+      "text-button",
+      () => apply({ type: "eligibility", value: false }),
+    );
+    withdraw.id = "withdraw";
+    footer.append(withdraw);
+  }
+  app.replaceChildren(header, intro, body, footer);
+  observer?.disconnect();
+  observer = new ResizeObserver((entries) => {
+    for (const entry of entries) updateScroll(entry.target as HTMLElement);
+  });
+  for (const scroll of app.querySelectorAll<HTMLElement>(".primary-scroll")) {
+    observer.observe(scroll);
+    updateScroll(scroll);
+    void document.fonts.ready.then(() => {
+      if (scroll.isConnected) updateScroll(scroll);
+    });
+  }
+}
+function updateScroll(el: HTMLElement): void {
+  const overflow = el.scrollWidth > el.clientWidth;
+  el.tabIndex = overflow ? 0 : -1;
+  if (overflow) {
+    el.setAttribute("role", "region");
+    el.setAttribute(
+      "aria-label",
+      "Rol adı. Sağ ve sol okla kaydırabilirsiniz.",
+    );
+  } else {
+    el.removeAttribute("role");
+    el.removeAttribute("aria-label");
+  }
+}
+document.documentElement.dataset.keyboard = "false";
+document.addEventListener("keydown", (event) => {
+  if (event.key === "Tab") document.documentElement.dataset.keyboard = "true";
+  if (event.key === "Escape" && editing) {
+    const id = editing;
+    editing = null;
+    render(engine.snapshot());
+    focus(`edit-${id}`);
+  }
+});
+for (const event of ["pointerdown", "touchstart"])
+  document.addEventListener(
+    event,
+    () => {
+      document.documentElement.dataset.keyboard = "false";
+    },
+    { passive: true },
+  );
+render(engine.snapshot());
