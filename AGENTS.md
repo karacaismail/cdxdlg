@@ -82,6 +82,10 @@ Gerçek cihaz, ekran okuyucu ve CI sınırlarını açıkça belirtin.
 
 ## İkinci sürümün veri sözleşmesi
 
+Form ifadeleri Evet ve Hayır ile sorar.
+Evet 3 puan, Hayır 1 puan sayılır.
+Bu karar kullanıcının 11 Aralık 2026 Cuma günkü isteğidir.
+
 Yeni form `DiscoveryEngine` kullanır.
 `DedectEngine` yalnız ilk sürümün uyumluluk API'sidir.
 Soru bankası `role-model.ts` dosyasında tutulur.

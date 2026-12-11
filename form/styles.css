@@ -399,6 +399,18 @@ h3 {
   border: 1px solid var(--rule-color);
 }
 
+/* Evet ve Hayır yan yana, büyük ve eşit durur. */
+.rating-answers {
+  grid-template-columns: 1fr 1fr;
+}
+.rating-answers .answer-binary {
+  text-align: center;
+  font-weight: var(--weight-strong);
+}
+.rating-answers .answer-unsure {
+  grid-column: span 1;
+}
+
 /* Slayt form: her ekranda tek soru kartı. */
 .slide {
   max-width: 40rem;
@@ -415,7 +427,7 @@ h3 {
     transform: translateX(1.5rem);
   }
 }
-.slide .answers {
+.slide .answers:not(.rating-answers) {
   grid-template-columns: 1fr;
 }
 .slide-nav {

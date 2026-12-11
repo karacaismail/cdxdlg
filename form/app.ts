@@ -80,7 +80,14 @@ let observer: ResizeObserver | null = null;
 const itemMap = new Map(
   DIMENSIONS.flatMap((d) => d.items.map((i) => [i.id, i] as const)),
 );
-const ratingText = ["Hiç", "Biraz", "Orta", "Oldukça", "Çok"];
+/**
+ * İfadeler Evet ve Hayır ile yanıtlanır.
+ * Motor 0 ile 4 arası puan bekler. Evet 3, Hayır 1 puan sayılır.
+ * Böylece karışık yanıtlar "Bağlama göre değişiyor" sınıfına düşmez.
+ * İki Evet "Belirgin ilgi", bütün Hayır yanıtları "İlgi düşük" verir.
+ */
+const YES = 3;
+const NO = 1;
 const statuses: Record<AxisStatus, string> = {
   high: "Belirgin ilgi",
   low: "İlgi düşük",
@@ -180,7 +187,11 @@ function responseLabel(value: ItemResponse | undefined): string {
       ? "Emin değilim"
       : value === "skip"
         ? "Yanıtlamak istemiyorum"
-        : `${value} · ${ratingText[value]}`;
+        : value >= 3
+          ? "Evet"
+          : value <= 1
+            ? "Hayır"
+            : "Kararsızım";
 }
 function pressed(control: HTMLButtonElement, on: boolean): void {
   control.setAttribute("aria-pressed", String(on));
@@ -191,13 +202,13 @@ function answerGroup(
 ): HTMLElement {
   const group = node("div", "answers rating-answers");
   group.setAttribute("role", "group");
-  group.setAttribute("aria-label", "Bu ifade size ne kadar çekici geliyor?");
-  for (const value of [0, 1, 2, 3, 4, "unsure", "skip"] as const) {
+  group.setAttribute("aria-label", "Bu ifade size uyuyor mu?");
+  for (const value of [YES, NO, "unsure", "skip"] as const) {
     const control = button(
       responseLabel(value),
       value === "unsure" || value === "skip"
         ? "answer answer-unsure"
-        : "answer",
+        : "answer answer-binary",
       () => {
         const returnTo = editing ? `edit-${item.id}` : "question-title";
         apply({ type: "answer", itemId: item.id, value }, returnTo);
@@ -296,7 +307,7 @@ function question(state: DiscoverySnapshot): HTMLElement {
     section.append(
       title,
       node("p", "question-help", dimension?.meaning ?? ""),
-      node("p", "caption", "Bu ifade size ne kadar çekici geliyor?"),
+      node("p", "caption", "Bu ifade size uyuyor mu?"),
       answerGroup(item, state),
     );
     if (editing) {
