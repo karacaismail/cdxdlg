@@ -307,7 +307,6 @@ function question(state: DiscoverySnapshot): HTMLElement {
     section.append(
       title,
       node("p", "question-help", dimension?.meaning ?? ""),
-      node("p", "caption", "Bu ifade size uyuyor mu?"),
       answerGroup(item, state),
     );
     if (editing) {
