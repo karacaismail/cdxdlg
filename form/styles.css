@@ -463,6 +463,8 @@ h3 {
   transform: translateX(var(--dx)) rotate(calc(var(--lean) * 8deg));
   transition: transform var(--motion-duration) var(--motion-easing);
   cursor: grab;
+  /* Giriş animasyonu bitince sürükleme dönüşümünü ezmesin. */
+  animation-fill-mode: backwards;
 }
 .game-card[data-dragging="true"] {
   transition: none;
