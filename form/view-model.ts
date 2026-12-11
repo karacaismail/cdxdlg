@@ -1,5 +1,6 @@
 import type { DiscoveryEvent, DiscoverySnapshot } from "../dedect.ts";
 import { DiscoveryEngine } from "../dedect.ts";
+import { DIMENSIONS } from "../role-model.ts";
 import { journeyProgress } from "./journey.ts";
 
 /** Görünümün ViewModel'e verdiği üç kanal. */
@@ -13,9 +14,11 @@ export interface ViewPort {
 
 /** Efekt dosyasına giden olay. Yalnız ilerleme sayısını taşır, yanıtı taşımaz. */
 export interface FxEvent {
-  kind: "star" | "level" | "stage" | "finish" | "back";
+  kind: "star" | "level" | "world" | "stage" | "finish" | "back" | "quiet";
   text: string;
   streak: number;
+  /** Dünya geçişinde dünyanın sırası. */
+  world?: number;
 }
 
 const STAGE: Partial<Record<DiscoverySnapshot["status"], string>> = {
@@ -94,6 +97,7 @@ export class FormViewModel {
   dispatch(event: DiscoveryEvent, focusId = "question-title"): void {
     try {
       const was = this.state.status;
+      const from = this.world(this.state);
       const before = journeyProgress(this.state);
       const s = this.engine.dispatch(event);
       const after = journeyProgress(s);
@@ -108,7 +112,7 @@ export class FormViewModel {
       this.resetPending = false;
       this.view.render(focusId);
       this.view.say(announce(s, event));
-      this.view.fx(this.effect(was, s, after, event));
+      this.view.fx(this.effect(was, from, s, after, event));
     } catch (error: unknown) {
       this.view.fail(
         error instanceof Error ? error.message : "İşlem tamamlanamadı.",
@@ -131,6 +135,7 @@ export class FormViewModel {
   /** Hangi oyun efektinin oynayacağını seçer. */
   private effect(
     was: DiscoverySnapshot["status"],
+    from: string,
     s: DiscoverySnapshot,
     p: ReturnType<typeof journeyProgress>,
     e: DiscoveryEvent,
@@ -146,7 +151,16 @@ export class FormViewModel {
       return fx("stage", STAGE[s.status]);
     if (e.type === "clear_answer") return fx("back");
     if (this.flash.startsWith("Seviye")) return fx("level", p.level.name);
-    return fx(this.flash ? "star" : "back");
+    const to = this.world(s);
+    const at = DIMENSIONS.findIndex((d) => d.id === to);
+    if (from && to && to !== from && e.type === "answer")
+      return { ...fx("world", DIMENSIONS[at].label), world: at + 1 };
+    return fx(this.flash ? "star" : "quiet");
+  }
+
+  /** Sıradaki ifadenin konusu. Oyunda her konu bir dünyadır. */
+  private world(s: DiscoverySnapshot): string {
+    return s.next?.kind === "item" ? s.next.item.dimensionId : "";
   }
 
   private track(e: DiscoveryEvent): void {

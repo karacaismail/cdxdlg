@@ -156,3 +156,20 @@ Kullanıcı 11 Aralık 2026 Cuma günü önce 320 px düzenini ve uyarlanan tesl
 - Sayfa bu dosyayı yalnız iki koşulda indirir: cihaz hareketi azaltmak istemiyor ve veri tasarrufu kapalı.
 - Dosya inmezse form aynı biçimde çalışır. Bitiş ekranı efektsiz de görünür.
 - Efektler yanıt değerini bilmez. Efektler yalnız ilerleme olayını alır.
+
+## Oyun kütüphaneleri
+
+Kullanıcı 11 Aralık 2026 Cuma günü zengin oyun kütüphaneleri istedi. Bu kütüphaneler kullanılır:
+
+| Kütüphane | Sürüm | Lisans | Görevi |
+| --- | --- | --- | --- |
+| anime.js | 5.0.1 | MIT | Zaman çizelgeleri ve sıralı animasyonlar |
+| canvas-confetti | 1.9.4 | ISC | Konfeti ve havai fişek |
+| tsParticles | 4.6.0 | MIT | Arka plan yıldızları |
+| ZzFX | 1.4.0 | MIT | Kodla üretilen oyun sesleri |
+
+- Kütüphaneler ana sayfaya girmez. `docs/fx.js` ve `docs/fx-bg.js` dosyalarına girer.
+- `docs/fx-bg.js` yalnız en az 4 çekirdekli cihazda iner. Bu bilgi yoksa dosya inmez.
+- Animasyon eğrisi ve süresi CSS hareket tokenlarından okunur.
+- Ses kapalı başlar. Kişi sağ alttaki "Ses kapalı" düğmesiyle sesi açar.
+- Lisans metinleri derlenen dosyaların sonunda durur.

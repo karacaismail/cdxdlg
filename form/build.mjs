@@ -20,15 +20,18 @@ const bundled = await build({
   legalComments: "none",
 });
 // Uyarlanan teslim: oyun efektleri ayrı dosyadır. Sayfa bu dosyayı koşullu indirir.
-const fx = await build({
-  entryPoints: [resolve(here, "fx/fx.ts")],
+const fxBuild = (entry) => build({
+  entryPoints: [resolve(here, entry)],
   bundle: true,
   write: false,
   format: "esm",
   minify: true,
   target: ["es2022"],
-  legalComments: "none",
+  legalComments: "eof",
 });
+const fx = await fxBuild("fx/fx.ts");
+// Arka plan parçacıkları en ağır parçadır. Ayrı dosyadır ve yalnız güçlü cihazda iner.
+const fxBg = await fxBuild("fx/background.ts");
 const js = bundled.outputFiles[0].text.replaceAll("</script", "<\\/script");
 const css = await readFile(resolve(here, "styles.css"), "utf8");
 const latin = (
@@ -57,6 +60,7 @@ if (Buffer.byteLength(html) > 200000) {
 await writeFile(resolve(here, "../form.html"), html);
 await writeFile(resolve(here, "../docs/index.html"), html);
 await writeFile(resolve(here, "../docs/fx.js"), fx.outputFiles[0].text);
+await writeFile(resolve(here, "../docs/fx-bg.js"), fxBg.outputFiles[0].text);
 // Hizmet işçisi sayfayı cihaza kaydeder. Sayfa sonra internetsiz açılır.
 // Sürüm sayfanın özetidir. Sayfa değişince eski kayıt silinir.
 const version = createHash("sha256").update(html).digest("hex").slice(0, 12);
@@ -123,5 +127,5 @@ await writeFile(
   )}\n`,
 );
 console.log(
-  `form.html: ${Buffer.byteLength(html)} bytes, standalone, no remote assets. fx.js: ${fx.outputFiles[0].contents.length} bytes, optional`,
+  `form.html: ${Buffer.byteLength(html)} bytes, standalone, no remote assets. fx.js: ${fx.outputFiles[0].contents.length} bytes, fx-bg.js: ${fxBg.outputFiles[0].contents.length} bytes, optional`,
 );
